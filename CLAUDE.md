@@ -4,10 +4,12 @@ Instructions for AI agents (Claude Code and others) working in this repo. Read t
 
 ## Project
 
-**Character Name Generator** — a browser app that generates fantasy character and NPC names by race, theme and tone.
+<!-- TODO(template): describe your project here, and fill in its owner and board. -->
 
-- Owner, lead designer and reviewer: Jameson (@Psynapsyx). Agents implement; Jameson decides and merges.
-- Board: https://github.com/users/Psynapsyx/projects/1
+**Agentic Template** — a template for building a browser app with AI agents: Vite + TypeScript on Node, with Vitest, Playwright, ESLint/Prettier, GitHub Actions CI, GitHub Pages deploys, release-please releases, and an issue-to-PR workflow for agents. The app is a minimal sample. What the template really provides is the tooling, CI, process and docs, which projects made from it start with. Improvements to those are made here first, then copied to those projects.
+
+- Owner, lead designer and reviewer ("the owner" below): Jameson (@Psynapsyx). Agents implement; the owner decides and merges.
+- Board: https://github.com/users/Psynapsyx/projects/1 (`/work-issue` reads the board's owner and number from this link)
 - This is also a learning and portfolio project. Favour clear, idiomatic, well-tested code over clever code, and explain non-obvious decisions in PR descriptions.
 
 ## Tech stack (planned — scaffolded in Sprint 1)
@@ -43,32 +45,32 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 
 `main` is protected by a repository ruleset (see [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md)). Direct pushes, force pushes and deleting `main` are all rejected, and a PR can only be squash-merged once the `Lint, test and build` and `Conventional Commit title` checks pass. If a push is rejected with `GH013: Repository rule violations`, push to your branch and open a PR. Never try to work around the rule. If you rename a required CI job, update the ruleset docs and JSON in the same PR.
 
-1. **Every change starts from a GitHub issue.** If there is no issue, stop and ask for one (or draft one for Jameson to approve).
+1. **Every change starts from a GitHub issue.** If there is no issue, stop and ask for one (or draft one for the owner to approve).
 2. **Read the whole issue**, including acceptance criteria and comments. If anything is ambiguous, ask in an issue comment rather than guessing.
 3. **Branch from `main`** using `<type>/<issue-number>-<short-slug>`:
-   - `feat/12-dwarf-names`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-markov-names`
-4. **Commit with Conventional Commits:** `feat: add dwarf syllable table (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
+   - `feat/12-search-box`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-storage-options`
+4. **Commit with Conventional Commits:** `feat: add search box (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
 5. **Write or update tests alongside the code** (see Testing below). Run lint and all tests before opening a PR.
 6. **Open a pull request** using the PR template. Put `Closes #<issue>` in the body and fill in every section, including "AI involvement". The PR title must also be a Conventional Commit, because PRs are squash-merged and the title becomes the commit on `main`. The "PR title" CI check (`.github/workflows/pr-title.yml`) enforces this; editing the title re-runs it.
-7. **Never push to `main`, never merge your own PR, never force-push a shared branch.** Jameson reviews and merges.
+7. **Never push to `main`, never merge your own PR, never force-push a shared branch.** The owner reviews and merges.
 8. **One issue per PR.** If you find other problems, note them in the PR or draft a new issue; don't fix them in passing.
-9. **Never bump versions or edit the changelog by hand.** release-please owns `version` in `package.json` and `package-lock.json`, `CHANGELOG.md` and `.release-please-manifest.json`, and updates them in its Release PR (see "Releases" in the README). Your PR title decides the next version, so pick its type carefully: `fix:` is a patch, `feat:` is a minor, and `!` marks a breaking change. Don't merge, edit or close the Release PR; Jameson releases by merging it. Change `release-please-config.json` only when an issue asks for it.
+9. **Never bump versions or edit the changelog by hand.** release-please owns `version` in `package.json` and `package-lock.json`, `CHANGELOG.md` and `.release-please-manifest.json`, and updates them in its Release PR (see "Releases" in the README). Your PR title decides the next version, so pick its type carefully: `fix:` is a patch, `feat:` is a minor, and `!` marks a breaking change. Don't merge, edit or close the Release PR; the owner releases by merging it. Change `release-please-config.json` only when an issue asks for it.
 
 **Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It reads the issue and proposes a plan, then waits for approval before branching and implementing.
 
 ## Testing
 
-- **Unit tests (Vitest):** all logic, especially name generation. Keep generation logic in pure functions, separate from the DOM, so it is easy to test.
-- **Randomness must be testable:** generation functions accept an injectable random source or seed. Tests use a fixed seed and assert exact output, plus property-style checks (length limits, allowed characters, no duplicates within a batch).
+- **Unit tests (Vitest):** all logic. Keep it in pure functions, separate from the DOM, so it is easy to test.
+- **Randomness must be testable:** functions that use randomness accept an injectable random source or seed. Tests use a fixed seed and assert exact output, plus property-style checks (e.g. length limits, allowed characters, no duplicates).
 - **End-to-end tests (Playwright):** each user-facing acceptance criterion gets at least one E2E test. Use role- and label-based locators (`getByRole`, `getByLabel`), not CSS selectors. Add `data-testid` only when no accessible locator exists.
 - Tests live next to the code (`*.test.ts`) for unit tests and in `e2e/` for Playwright.
-- Every acceptance criterion should be traceable to a test. Name tests after the behaviour, e.g. `generates 10 unique dwarf names`.
+- Every acceptance criterion should be traceable to a test. Name tests after the behaviour, e.g. `capitalizes each hyphen-separated part`.
 - A bug fix starts with a failing test that reproduces the bug.
 
 ## Code conventions
 
 - TypeScript strict mode; avoid `any`.
-- Small modules with single responsibilities. Name data (syllable tables, word lists) lives in data files, separate from logic.
+- Small modules with single responsibilities. Data (word lists, lookup tables) lives in data files, separate from logic.
 - Accessible UI: semantic HTML, labelled controls, keyboard usable.
 - Prettier formatting, ESLint clean.
 
