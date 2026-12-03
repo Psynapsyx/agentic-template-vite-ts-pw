@@ -11,11 +11,6 @@
   // "*picomatch*" matches any path that reaches picomatch. Every entry must give
   // a reason and link the issue that will remove it.
   "allowlist": [
-    // GHSA-g3hv-75wg-m249 (minimatch ReDoS) via typescript-eslint.
-    // Reason: dev-only lint tooling; fixed upstream, expected in typescript-eslint 8.72.3.
-    // Removed by: https://github.com/Psynapsyx/char-name-gen/issues/24
-    "GHSA-g3hv-75wg-m249|*minimatch*",
-
     // GHSA-fc5q-39xc-vjpf (picomatch ReDoS) via vite, vitest and typescript-eslint.
     // Reason: dev-only tooling that only matches this repo's own glob patterns,
     // never user input, and none of it ships in the built site. No fixed
