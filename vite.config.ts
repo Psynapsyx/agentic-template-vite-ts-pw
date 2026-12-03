@@ -4,6 +4,9 @@ import { defineConfig } from 'vite';
 // The app version comes from package.json at build time, so the page can never
 // show a stale, hand-typed number. release-please owns the value in package.json.
 import packageJson from './package.json' with { type: 'json' };
+// The short commit SHA identifies each deployed build, since several builds can
+// share one release version. It's null outside a git checkout.
+import { shortCommitSha } from './git-commit';
 
 export default defineConfig({
   // GitHub Pages serves the site from https://<user>.github.io/char-name-gen/,
@@ -15,6 +18,7 @@ export default defineConfig({
   // Types live in src/vite-env.d.ts.
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
+    __APP_COMMIT__: JSON.stringify(shortCommitSha()),
   },
   test: {
     environment: 'node',

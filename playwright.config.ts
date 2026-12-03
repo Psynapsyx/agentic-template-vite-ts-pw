@@ -4,6 +4,7 @@
 // Set PLAYWRIGHT_BASE_URL to test an already-running site instead (the deploy
 // workflow uses this to smoke test the live GitHub Pages site).
 import { defineConfig, devices } from '@playwright/test';
+import { shortCommitSha } from './git-commit';
 
 const PORT = 4173;
 // Must match `base` in vite.config.ts. The trailing slash matters: tests call
@@ -24,6 +25,10 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   workers: isCI ? 1 : undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
+  // Tests read this through test.info().config.metadata. It's computed here
+  // because e2e/ is type-checked without @types/node, so tests can't run git.
+  // It's the same commit the webServer build stamps into the footer.
+  metadata: { appCommit: shortCommitSha() },
   use: {
     baseURL: remoteURL ?? localURL,
     trace: 'retain-on-failure',
