@@ -16,8 +16,8 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Open the app
-        2. Select Elf
-        3. Click Generate
+        2. Change a setting
+        3. Reload the page
     validations:
       required: true
   - type: textarea
