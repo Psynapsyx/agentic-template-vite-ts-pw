@@ -8,14 +8,7 @@
   // audit-ci reports different paths for the same lockfile from run to run and
   // machine to machine (e.g. "fdir>picomatch" locally but
   // "tinyglobby>fdir>picomatch>" in CI), so exact-path entries kept breaking.
-  // "*picomatch*" matches any path that reaches picomatch. Every entry must give
+  // "*<package>*" matches any path that reaches <package>. Every entry must give
   // a reason and link the issue that will remove it.
-  "allowlist": [
-    // GHSA-fc5q-39xc-vjpf (picomatch ReDoS) via vite, vitest and typescript-eslint.
-    // Reason: dev-only tooling that only matches this repo's own glob patterns,
-    // never user input, and none of it ships in the built site. No fixed
-    // version exists yet (<= 4.0.7 is affected).
-    // Removed by: https://github.com/Psynapsyx/char-name-gen/issues/55
-    "GHSA-fc5q-39xc-vjpf|*picomatch*",
-  ],
+  "allowlist": [],
 }
