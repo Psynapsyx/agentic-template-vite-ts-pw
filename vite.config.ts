@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 import packageJson from './package.json' with { type: 'json' };
 // The short commit SHA identifies each deployed build, since several builds can
 // share one release version. It's null outside a git checkout.
-import { shortCommitSha } from './git-commit';
+import { shortCommitSha } from './git-commit.ts';
 
 export default defineConfig({
   // GitHub Pages serves the site from https://<user>.github.io/char-name-gen/,

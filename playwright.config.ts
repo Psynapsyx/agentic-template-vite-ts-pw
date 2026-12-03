@@ -4,7 +4,7 @@
 // Set PLAYWRIGHT_BASE_URL to test an already-running site instead (the deploy
 // workflow uses this to smoke test the live GitHub Pages site).
 import { defineConfig, devices } from '@playwright/test';
-import { shortCommitSha } from './git-commit';
+import { shortCommitSha } from './git-commit.ts';
 
 const PORT = 4173;
 // Must match `base` in vite.config.ts. The trailing slash matters: tests call
