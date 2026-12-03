@@ -31,8 +31,9 @@ describe('__APP_VERSION__', () => {
 });
 
 describe('__APP_COMMIT__', () => {
-  it('is injected as a short commit SHA, or null outside a git checkout', () => {
-    if (__APP_COMMIT__ === null) return;
+  // Tests run in a git checkout, so the SHA must be present. The no-git (null)
+  // case can't be unit-tested here: the value is fixed when Vitest loads the config.
+  it('is injected as the short commit SHA of the checkout', () => {
     expect(__APP_COMMIT__).toMatch(/^[0-9a-f]{7,40}$/);
   });
 });
