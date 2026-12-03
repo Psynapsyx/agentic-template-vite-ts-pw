@@ -62,9 +62,11 @@ Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [Git
 
 1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json` and adds the new entries to `CHANGELOG.md`.
 2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
-3. Nothing is released until the Release PR is merged. Merging it creates a `v*` tag (e.g. `v0.2.0`) and publishes a GitHub Release with the same notes.
+3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
 
-The first release is `0.1.0`. Deploys don't wait for releases: the site deploys whenever CI passes on `main`, so the live site can be ahead of the latest release.
+Tags have no package-name prefix (`include-component-in-tag: false` in [release-please-config.json](release-please-config.json)). The first release, `0.1.0`, came out before that setting, so it has two tags on the same commit: `char-name-gen-v0.1.0` from release-please, and `v0.1.0` added by hand so release-please can find it and the next changelog's compare link works.
+
+Deploys don't wait for releases: the site deploys whenever CI passes on `main`, so the live site can be ahead of the latest release.
 
 ### What a commit does to the version
 
