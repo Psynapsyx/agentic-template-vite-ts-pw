@@ -64,7 +64,7 @@ Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [Git
 2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
 3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
 
-Tags have no package-name prefix (`include-component-in-tag: false` in [release-please-config.json](release-please-config.json)). The first release, `0.1.0`, came out before that setting and is tagged `char-name-gen-v0.1.0`. release-please doesn't recognise that tag, so `last-release-sha` in the config points it at the 0.1.0 release commit instead. From the next release on, it finds the last release by its `v<version>` tag and no longer needs `last-release-sha`.
+Tags have no package-name prefix (`include-component-in-tag: false` in [release-please-config.json](release-please-config.json)). The first release, `0.1.0`, came out before that setting, so it has two tags on the same commit: `char-name-gen-v0.1.0` from release-please, and `v0.1.0` added by hand so release-please can find it and the next changelog's compare link works.
 
 Deploys don't wait for releases: the site deploys whenever CI passes on `main`, so the live site can be ahead of the latest release.
 
@@ -88,7 +88,6 @@ A new project made from this repo should start with no releases. Reset these fil
 - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
 - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
 - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
-- `release-please-config.json`: delete the `last-release-sha` line. It points at a commit in this repo's history, not the new one's.
 
 The new repo also needs its own GitHub App, or the existing App installed on it, plus the variable and secret described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
 
