@@ -62,9 +62,11 @@ Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [Git
 
 1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json` and adds the new entries to `CHANGELOG.md`.
 2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
-3. Nothing is released until the Release PR is merged. Merging it creates a `v*` tag (e.g. `v0.2.0`) and publishes a GitHub Release with the same notes.
+3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
 
-The first release is `0.1.0`. Deploys don't wait for releases: the site deploys whenever CI passes on `main`, so the live site can be ahead of the latest release.
+Tags have no package-name prefix (`include-component-in-tag: false` in [release-please-config.json](release-please-config.json)). The first release, `0.1.0`, came out before that setting and is tagged `char-name-gen-v0.1.0`. release-please doesn't recognise that tag, so `last-release-sha` in the config points it at the 0.1.0 release commit instead. From the next release on, it finds the last release by its `v<version>` tag and no longer needs `last-release-sha`.
+
+Deploys don't wait for releases: the site deploys whenever CI passes on `main`, so the live site can be ahead of the latest release.
 
 ### What a commit does to the version
 
@@ -86,6 +88,7 @@ A new project made from this repo should start with no releases. Reset these fil
 - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
 - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
 - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
+- `release-please-config.json`: delete the `last-release-sha` line. It points at a commit in this repo's history, not the new one's.
 
 The new repo also needs its own GitHub App, or the existing App installed on it, plus the variable and secret described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
 

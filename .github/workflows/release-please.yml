@@ -3,8 +3,9 @@ name: Release Please
 # Keeps a "Release PR" open that bumps the version in package.json and
 # package-lock.json and updates CHANGELOG.md, based on the Conventional Commits
 # merged to main since the last release. Merging that PR tags the release
-# (v*) and publishes a GitHub Release. Nothing is released until a human
-# merges the Release PR.
+# v<version> (e.g. v0.2.0, no package-name prefix) and publishes a GitHub
+# Release with the same name. Nothing is released until a human merges the
+# Release PR.
 #
 # The Release PR is opened with a GitHub App token, not GITHUB_TOKEN: a PR
 # opened with GITHUB_TOKEN doesn't trigger other workflows, so CI and the PR
