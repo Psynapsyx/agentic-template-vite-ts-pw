@@ -24,6 +24,35 @@ describe('findUncheckedCriteria', () => {
     expect(findUncheckedCriteria(body)).toEqual(['Shows ten names']);
   });
 
+  it('returns unticked items under "Expected output", as in the Spike template', () => {
+    const body = [
+      '### Question to answer',
+      '',
+      'Which storage should we use?',
+      '',
+      '### Expected output',
+      '',
+      '- [x] A short write-up',
+      '- [ ] A recommendation',
+    ].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['A recommendation']);
+  });
+
+  it('ignores optional checkboxes under any other heading', () => {
+    const body = [
+      '### Done when',
+      '',
+      '- [x] Required',
+      '',
+      '### Optional features',
+      '',
+      '- [ ] Nice to have',
+    ].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual([]);
+  });
+
   it('treats [x] and [X] as ticked', () => {
     const body = '### Done when\n\n- [x] lower\n- [X] upper';
 

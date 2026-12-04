@@ -48,7 +48,21 @@ Every pull request and every push to `main` runs [.github/workflows/ci.yml](.git
 
 The dependency audit uses [audit-ci](https://github.com/IBM/audit-ci) with [audit-ci.jsonc](audit-ci.jsonc). An accepted advisory is allowlisted only for an exact dependency path, so the same advisory through another package still fails. Every entry must give a reason and link the issue that will remove it.
 
-When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.github/workflows/issue-checklist.yml) checks its **Done when** or **Acceptance criteria** section. If any boxes there are still unticked, it reopens the issue and comments with a list of them, and the board moves the issue to **In review** rather than **Done**. To get past it, tick the boxes and close the issue again, remove items that are no longer needed, or close the issue as "not planned". The checkbox logic is in [scripts/issue-checklist/](scripts/issue-checklist/).
+### Issue checklist
+
+[.github/workflows/issue-checklist.yml](.github/workflows/issue-checklist.yml) stops an issue being closed while its required checkboxes are unticked. Required checkboxes go under one of these Markdown headings, at any level:
+
+- `### Done when` (the Task template)
+- `### Acceptance criteria` (the Story template)
+- `### Expected output` (the Spike template)
+
+Checkboxes under any other heading, such as `### Optional features`, are optional and are ignored.
+
+**Closing.** When an issue is closed as completed, the workflow checks its criteria sections. If any boxes there are still unticked, it reopens the issue and comments with a list of them, and the board moves the issue to **In review** rather than **Done**. To get past it, tick the boxes and close the issue again, remove items that are no longer needed, or close the issue as "not planned".
+
+**Auto-fix.** The checklist only reads real headings, so a criteria section under a bold label like `**Acceptance criteria:**` would be skipped without anyone noticing. When an issue is opened, edited or closed, the workflow rewrites near-misses like that as proper headings before it checks anything, and comments with a before/after of each change. It fixes a title written on a line of its own, in any case, with or without `#`s, bold, italics or a trailing colon, and it also accepts `AC`, `Acceptance criterion` and `EO`. A wrongly formatted heading keeps its level; a label gets the level most used by the issue's other headings, or `###` if there are none. Lines in code blocks, lists and quotes are never changed. The fix writes back the latest version of the issue, but if you were editing it at the same moment, check that your change is still there.
+
+The logic, including the list of accepted spellings, is in [scripts/issue-checklist/](scripts/issue-checklist/).
 
 ## Deployment
 

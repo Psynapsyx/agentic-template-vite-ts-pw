@@ -5,10 +5,13 @@
 // This module must stay free of Node APIs and dependencies: the workflow
 // imports it directly with Node's built-in TypeScript type stripping.
 
-/** Section headings whose checkboxes count as acceptance criteria. */
-export const CRITERIA_HEADINGS = ['Done when', 'Acceptance criteria'];
+import { CRITERIA_SECTIONS } from './criteriaSections.ts';
 
-const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+/** Section headings whose checkboxes count as acceptance criteria. */
+export const CRITERIA_HEADINGS: readonly string[] = CRITERIA_SECTIONS.map((s) => s.name);
+
+/** An ATX heading as the checklist reads it: `[1]` is the `#`s, `[2]` the text. */
+export const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const UNTICKED = /^\s*[-*+]\s+\[ \]\s+(.+?)\s*$/;
 
 /**
