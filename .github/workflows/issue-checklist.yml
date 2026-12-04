@@ -1,53 +1,65 @@
 name: Issue checklist
 
+# Keeps issues' required checkboxes where the checklist can see them, and
+# stops issues being closed with some of them unticked. Required checkboxes
+# go under a "Done when", "Acceptance criteria" or "Expected output" heading.
+#
+# On every opened, edited or closed issue, it re-fetches the issue and looks
+# for section titles that are close to one of those headings but formatted
+# wrong (for example a bold "**Acceptance criteria:**" label). It rewrites
+# them as proper headings, then comments with what it changed. If nothing
+# needs fixing, it does nothing.
+#
 # When an issue is closed as completed (for example by a merged PR that says
-# "Closes #N") while some acceptance criteria are still unticked, reopen it
-# and list the open items. The project board's "Item reopened" workflow then
-# moves it from Done to In review.
+# "Closes #N"), it then checks the fixed body. If any criteria are still
+# unticked, it reopens the issue and lists them. The project board's "Item
+# reopened" workflow then moves it from Done to In review.
+#
+# Edits made with GITHUB_TOKEN don't trigger new workflow runs, and the fix
+# changes nothing on a body that is already right, so it can't loop. The
+# logic is in scripts/issue-checklist/.
 
 on:
   issues:
-    types: [closed]
+    types: [opened, edited, closed]
+
+# One run at a time per issue, so an "opened" run and a quick "edited" run
+# can't race each other's writes.
+concurrency:
+  group: issue-checklist-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
   issues: write
 
 jobs:
-  reopen-if-unticked:
-    name: Reopen if acceptance criteria are unticked
-    # "not planned" and "duplicate" closes are left alone on purpose.
-    if: github.event.issue.state_reason == 'completed'
+  issue-checklist:
+    name: Fix criteria headings, reopen if unticked
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
       # github-script v8 runs on Node 24, which imports .ts files directly.
-      # The issue body is read from the event payload, never interpolated
-      # into the script, so its contents can't inject code.
+      # The issue is read through the API, never interpolated into the
+      # script, so its contents can't inject code.
       - uses: actions/github-script@v8
         with:
           script: |
-            const { findUncheckedCriteria, formatReopenComment } = await import(
-              `${process.env.GITHUB_WORKSPACE}/scripts/issue-checklist/uncheckedCriteria.ts`
+            const { runIssueChecklist } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/issue-checklist/runIssueChecklist.ts`
             );
-            const issue = context.payload.issue;
-            const unchecked = findUncheckedCriteria(issue.body ?? '');
+            const { owner, repo } = context.repo;
+            const branch = context.payload.repository.default_branch;
 
-            if (unchecked.length === 0) {
-              core.info(`#${issue.number}: all acceptance criteria ticked.`);
-              return;
-            }
-
-            core.notice(`#${issue.number}: reopening, ${unchecked.length} unticked.`);
-            await github.rest.issues.update({
-              ...context.repo,
-              issue_number: issue.number,
-              state: 'open',
-            });
-            await github.rest.issues.createComment({
-              ...context.repo,
-              issue_number: issue.number,
-              body: formatReopenComment(unchecked),
+            await runIssueChecklist({
+              issues: github.rest.issues,
+              issue: { owner, repo, issue_number: context.payload.issue.number },
+              event: {
+                action: context.payload.action,
+                stateReason: context.payload.issue.state_reason,
+              },
+              readmeUrl: `${context.serverUrl}/${owner}/${repo}/blob/${branch}/README.md#issue-checklist`,
+              log: (message) => core.info(message),
             });
