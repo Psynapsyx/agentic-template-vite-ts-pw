@@ -12,7 +12,7 @@ export const ALLOWED_TYPES = ['feat', 'fix', 'test', 'refactor', 'docs', 'chore'
 /** Where the commit rules are written down. Linked from the failure message. */
 // TODO(template): point this at your repo.
 export const RULES_URL =
-  'https://github.com/Psynapsyx/char-name-gen/blob/main/CLAUDE.md#how-work-flows';
+  'https://github.com/Psynapsyx/agentic-template-vite-ts-pw/blob/main/CLAUDE.md#how-work-flows';
 
 export type TitleCheck = { ok: true } | { ok: false; problems: string[] };
 

@@ -7,7 +7,7 @@
 
 param(
     # TODO(template): your repo, as owner/name.
-    [string]$Repo = "Psynapsyx/char-name-gen",
+    [string]$Repo = "Psynapsyx/agentic-template-vite-ts-pw",
     [switch]$RemoveOverlappingDefaults
 )
 

@@ -4,13 +4,14 @@
 // Set PLAYWRIGHT_BASE_URL to test an already-running site instead (the deploy
 // workflow uses this to smoke test the live GitHub Pages site).
 import { defineConfig, devices } from '@playwright/test';
+import packageJson from './package.json' with { type: 'json' };
 import { shortCommitSha } from './git-commit.ts';
 
 const PORT = 4173;
-// Must match `base` in vite.config.ts. The trailing slash matters: tests call
-// page.goto('./'), which resolves relative to this URL.
-// TODO(template): your repo's name.
-const localURL = `http://localhost:${PORT}/char-name-gen/`;
+// Must match `base` in vite.config.ts, which also comes from the package name.
+// The trailing slash matters: tests call page.goto('./'), which resolves
+// relative to this URL.
+const localURL = `http://localhost:${PORT}/${packageJson.name}/`;
 const remoteURL = withTrailingSlash(process.env.PLAYWRIGHT_BASE_URL);
 const isCI = Boolean(process.env.CI);
 

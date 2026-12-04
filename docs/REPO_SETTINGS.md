@@ -101,7 +101,7 @@ the release branch after every merge to `main`, so a manual run soon goes stale.
 
    | Setting                   | Value                                                           |
    | ------------------------- | --------------------------------------------------------------- |
-   | GitHub App name           | Any unique name, e.g. `char-name-gen-releases`                  |
+   | GitHub App name           | Any unique name, e.g. `agentic-template-vite-ts-pw-releases`    |
    | Homepage URL              | The repo URL                                                    |
    | Webhook > Active          | **Off** (the App is only used to make tokens)                   |
    | Repository permissions    | **Contents: Read and write**, **Pull requests: Read and write** |

@@ -27,7 +27,7 @@ Closes #
 
 <!-- TODO(template): this link is absolute because relative links don't work in a PR description. Point it at your repo. -->
 
-See [docs/DEFINITION_OF_DONE.md](https://github.com/Psynapsyx/char-name-gen/blob/main/docs/DEFINITION_OF_DONE.md).
+See [docs/DEFINITION_OF_DONE.md](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/blob/main/docs/DEFINITION_OF_DONE.md).
 
 - [ ] Every acceptance criterion in the linked issue is met
 - [ ] New or changed logic has unit tests

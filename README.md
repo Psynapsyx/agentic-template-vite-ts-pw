@@ -6,7 +6,7 @@ A template for building a browser app with AI agents. It comes with Vite + TypeS
 
 The app is a minimal sample, built with TypeScript (strict mode) and Vite, with no UI framework.
 
-**Live site:** https://psynapsyx.github.io/char-name-gen/
+**Live site:** https://psynapsyx.github.io/agentic-template-vite-ts-pw/
 
 ## Prerequisites
 
@@ -18,13 +18,13 @@ The app is a minimal sample, built with TypeScript (strict mode) and Vite, with 
 <!-- TODO(template): your repo's clone URL and folder, and the path below. -->
 
 ```sh
-git clone https://github.com/Psynapsyx/char-name-gen.git
-cd char-name-gen
+git clone https://github.com/Psynapsyx/agentic-template-vite-ts-pw.git
+cd agentic-template-vite-ts-pw
 npm install
 npm run dev
 ```
 
-Then open the URL Vite prints (usually http://localhost:5173/char-name-gen/). The app is served under `/char-name-gen/` everywhere, to match GitHub Pages.
+Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vite-ts-pw/). The app is served under `/agentic-template-vite-ts-pw/` everywhere, to match GitHub Pages.
 
 ## Commands
 
@@ -56,17 +56,17 @@ When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.g
 
 <!-- TODO(template): your repo's path and live site URL. -->
 
-Vite's `base` is set to `/char-name-gen/` in [vite.config.ts](vite.config.ts) so asset URLs work under the Pages path. To run the end-to-end tests against an already-running site, set `PLAYWRIGHT_BASE_URL`:
+Vite's `base` in [vite.config.ts](vite.config.ts) is `/<package name>/`, here `/agentic-template-vite-ts-pw/`, so asset URLs work under the Pages path. The package name in `package.json` must match the repo name for this to work. To run the end-to-end tests against an already-running site, set `PLAYWRIGHT_BASE_URL`:
 
 ```sh
-PLAYWRIGHT_BASE_URL=https://psynapsyx.github.io/char-name-gen/ npx playwright test e2e/smoke.spec.ts
+PLAYWRIGHT_BASE_URL=https://psynapsyx.github.io/agentic-template-vite-ts-pw/ npx playwright test e2e/smoke.spec.ts
 ```
 
 ## Releases
 
 <!-- TODO(template): your repo's Releases page. -->
 
-Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [GitHub Releases](https://github.com/Psynapsyx/char-name-gen/releases) are managed by [release-please](https://github.com/googleapis/release-please). Nobody edits the version or the changelog by hand.
+Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [GitHub Releases](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/releases) are managed by [release-please](https://github.com/googleapis/release-please). Nobody edits the version or the changelog by hand.
 
 1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json`, updates `.template-version` (see [Using this template](#using-this-template)) and adds the new entries to `CHANGELOG.md`.
 2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
@@ -99,7 +99,7 @@ This repo is a GitHub template for starting a browser app built with AI agents. 
 
 ### What has changed since your project started
 
-`.template-version` in a project holds the template version it was made from. To see what has changed since then, compare it with the template's [CHANGELOG.md](https://github.com/Psynapsyx/char-name-gen/blob/main/CHANGELOG.md) and [Releases](https://github.com/Psynapsyx/char-name-gen/releases). In the template repo, `.template-version` holds the current version: release-please updates it in every Release PR, through `extra-files` in [release-please-config.json](release-please-config.json).
+`.template-version` in a project holds the template version it was made from. To see what has changed since then, compare it with the template's [CHANGELOG.md](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/blob/main/CHANGELOG.md) and [Releases](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/releases). In the template repo, `.template-version` holds the current version: release-please updates it in every Release PR, through `extra-files` in [release-please-config.json](release-please-config.json).
 
 ### Start a new project
 
@@ -126,19 +126,18 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 
 ### Placeholders
 
-| File                                     | What to replace                                                                 |
-| ---------------------------------------- | ------------------------------------------------------------------------------- |
-| `package.json`                           | `name`: your repo's name (JSON has no comments, so it isn't marked)             |
-| `index.html`                             | The page `<title>` and `h1`                                                     |
-| `e2e/smoke.spec.ts`                      | The title and heading the smoke test expects (they must match `index.html`)     |
-| `vite.config.ts`, `playwright.config.ts` | The repo name in Vite `base` and in the local test URL                          |
-| `README.md`                              | The name and description, live site, clone URL and paths, and the Releases link |
-| `CLAUDE.md`                              | The Project section: what the project is, its owner, and its board link         |
-| `LICENSE`                                | The copyright holder and year                                                   |
-| `.github/pull_request_template.md`       | The absolute link to the Definition of Done                                     |
-| `scripts/pr-title/conventionalTitle.ts`  | `RULES_URL`, the absolute link to the commit rules                              |
-| `scripts/setup-labels.ps1`               | The default `-Repo`                                                             |
-| `docs/REPO_SETTINGS.md`                  | The example GitHub App name                                                     |
+| File                                    | What to replace                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `package.json`                          | `name`: your repo's name, which also sets Vite `base` and the test URL (not marked: JSON has no comments) |
+| `index.html`                            | The page `<title>` and `h1`                                                                               |
+| `e2e/smoke.spec.ts`                     | The title and heading the smoke test expects (they must match `index.html`)                               |
+| `README.md`                             | The name and description, live site, clone URL and paths, and the Releases link                           |
+| `CLAUDE.md`                             | The Project section: what the project is, its owner, and its board link                                   |
+| `LICENSE`                               | The copyright holder and year                                                                             |
+| `.github/pull_request_template.md`      | The absolute link to the Definition of Done                                                               |
+| `scripts/pr-title/conventionalTitle.ts` | `RULES_URL`, the absolute link to the commit rules                                                        |
+| `scripts/setup-labels.ps1`              | The default `-Repo`                                                                                       |
+| `docs/REPO_SETTINGS.md`                 | The example GitHub App name                                                                               |
 
 [scripts/template/templateDocs.test.ts](scripts/template/templateDocs.test.ts) fails if a file with a `TODO(template)` marker is missing from this table, or if the table lists a file that doesn't exist.
 
