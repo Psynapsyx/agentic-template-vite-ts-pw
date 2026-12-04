@@ -58,6 +58,10 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 
 **Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It reads the issue and proposes a plan, then waits for approval before branching and implementing.
 
+## Writing issues
+
+When you create or draft an issue (including with `gh issue create --body`), use the sections of the matching template in `.github/ISSUE_TEMPLATE/`. Put required checkboxes under a `### Done when`, `### Acceptance criteria` or `### Expected output` heading, never under a bold label like `**Acceptance criteria:**`. The issue checklist only reads those headings, and reopens an issue that is closed with any of their boxes unticked. Optional checkboxes can go under any other heading, where they are ignored. See "Issue checklist" in the README.
+
 ## Testing
 
 - **Unit tests (Vitest):** all logic. Keep it in pure functions, separate from the DOM, so it is easy to test.
