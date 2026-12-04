@@ -8,11 +8,11 @@ Once the PR is open, move the issue to "In review".
 
 ## Board status
 
-The board is project 1 owned by `Psynapsyx`, with a single-select field named "Status".
+The board is the one linked as "Board" in the Project section of `CLAUDE.md`, with a single-select field named "Status". Its link has the form `https://github.com/users/<owner>/projects/<number>`. Read `<owner>` and `<number>` from that link, and use them in the commands below.
 
 1. Get the item ID, adding the issue to the board if it isn't there yet (this is safe to run when it's already on the board):
-   `gh project item-add 1 --owner Psynapsyx --url <issue URL> --format json --jq .id`
-2. Look up the IDs by name, not from memory: the project ID with `gh project view 1 --owner Psynapsyx --format json --jq .id`, and the "Status" field and option IDs with `gh project field-list 1 --owner Psynapsyx --format json`.
+   `gh project item-add <number> --owner <owner> --url <issue URL> --format json --jq .id`
+2. Look up the IDs by name, not from memory: the project ID with `gh project view <number> --owner <owner> --format json --jq .id`, and the "Status" field and option IDs with `gh project field-list <number> --owner <owner> --format json`.
 3. Set the status:
    `gh project item-edit --id <item ID> --project-id <project ID> --field-id <Status field ID> --single-select-option-id <option ID>`
 

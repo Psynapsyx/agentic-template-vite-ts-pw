@@ -1,8 +1,10 @@
-# Character Name Generator
+<!-- TODO(template): your project's name and description, and its live site URL. -->
 
-A browser app that generates fantasy character and NPC names by race, theme and tone. It is built with AI agents as a learning and portfolio project. See [CLAUDE.md](CLAUDE.md) for how work flows.
+# Agentic Template
 
-Built with TypeScript (strict mode) and Vite, with no UI framework.
+A template for building a browser app with AI agents. It comes with Vite + TypeScript on Node, Vitest and Playwright tests, ESLint and Prettier, GitHub Actions CI, GitHub Pages deploys, release-please releases, and an issue-to-PR workflow for AI agents. It is also a learning and portfolio project. See [CLAUDE.md](CLAUDE.md) for how work flows.
+
+The app is a minimal sample, built with TypeScript (strict mode) and Vite, with no UI framework.
 
 **Live site:** https://psynapsyx.github.io/char-name-gen/
 
@@ -12,6 +14,8 @@ Built with TypeScript (strict mode) and Vite, with no UI framework.
 - npm (comes with Node.js)
 
 ## Setup
+
+<!-- TODO(template): your repo's clone URL and folder, and the path below. -->
 
 ```sh
 git clone https://github.com/Psynapsyx/char-name-gen.git

@@ -12,7 +12,7 @@ body:
     attributes:
       label: User story
       description: As a <type of user>, I want <goal> so that <reason>.
-      placeholder: As a game master, I want to generate 10 dwarf names at once so that I can name a whole party quickly.
+      placeholder: As a returning visitor, I want the app to remember my last settings so that I can pick up where I left off.
     validations:
       required: true
   - type: textarea
@@ -21,8 +21,8 @@ body:
       label: Acceptance criteria
       description: Testable conditions, one per line. Given / When / Then works well. Every criterion should map to at least one test.
       placeholder: |
-        - Given the Dwarf race is selected, when I click Generate, then 10 names are shown
-        - Given I click Generate twice, then the second list differs from the first
+        - Given I changed a setting, when I reload the page, then the setting keeps my value
+        - Given I have never visited before, when I open the app, then every setting has its default value
     validations:
       required: true
   - type: textarea

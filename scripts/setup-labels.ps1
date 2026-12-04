@@ -6,6 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\setup-labels.ps1 -RemoveOverlappingDefaults
 
 param(
+    # TODO(template): your repo, as owner/name.
     [string]$Repo = "Psynapsyx/char-name-gen",
     [switch]$RemoveOverlappingDefaults
 )
@@ -24,7 +25,7 @@ $labels = @(
     @{ Name = "priority:P3";        Color = "C2E0C6"; Description = "Low - someday" },
 
     # Area: which part of the project it touches
-    @{ Name = "area:generator";     Color = "BFD4F2"; Description = "Name generation logic and data" },
+    @{ Name = "area:app";           Color = "BFD4F2"; Description = "App logic and data" },
     @{ Name = "area:ui";            Color = "BFD4F2"; Description = "User interface" },
     @{ Name = "area:tests";         Color = "BFD4F2"; Description = "Test code and test infrastructure" },
     @{ Name = "area:ci";            Color = "BFD4F2"; Description = "CI/CD, GitHub Actions, deployment" },
@@ -32,7 +33,7 @@ $labels = @(
 
     # Workflow
     @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Meets the Definition of Ready; an agent can pick it up" },
-    @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for Jameson" }
+    @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for the owner" }
 )
 
 foreach ($label in $labels) {

@@ -4,11 +4,11 @@ import { capitalizeWords } from './capitalizeWords';
 describe('capitalizeWords', () => {
   describe('plain words', () => {
     it('capitalizes the first letter and lowercases the rest', () => {
-      expect(capitalizeWords('tHORIN')).toBe('Thorin');
+      expect(capitalizeWords('tHOMAS')).toBe('Thomas');
     });
 
     it('leaves an already capitalized word unchanged', () => {
-      expect(capitalizeWords('Elrond')).toBe('Elrond');
+      expect(capitalizeWords('Amara')).toBe('Amara');
     });
 
     it('handles a single letter', () => {
@@ -36,13 +36,11 @@ describe('capitalizeWords', () => {
 
   describe('multiple words', () => {
     it('capitalizes every space-separated word', () => {
-      expect(capitalizeWords('gandalf the grey')).toBe('Gandalf The Grey');
+      expect(capitalizeWords('anna the great')).toBe('Anna The Great');
     });
 
-    it('capitalizes words in an epithet after a name', () => {
-      expect(capitalizeWords('thorin (oakenshield the bold)')).toBe(
-        'Thorin (Oakenshield The Bold)',
-      );
+    it('capitalizes words in a nickname after a name', () => {
+      expect(capitalizeWords('thomas (tom the bold)')).toBe('Thomas (Tom The Bold)');
     });
 
     it('keeps the original whitespace', () => {
@@ -76,7 +74,7 @@ describe('capitalizeWords', () => {
     });
 
     it('capitalizes the first letter inside parentheses', () => {
-      expect(capitalizeWords('(the grey)')).toBe('(The Grey)');
+      expect(capitalizeWords('(the great)')).toBe('(The Great)');
     });
 
     it('leaves a word with no letters unchanged', () => {

@@ -25,6 +25,8 @@ Closes #
 
 ## Definition of Done
 
+<!-- TODO(template): this link is absolute because relative links don't work in a PR description. Point it at your repo. -->
+
 See [docs/DEFINITION_OF_DONE.md](https://github.com/Psynapsyx/char-name-gen/blob/main/docs/DEFINITION_OF_DONE.md).
 
 - [ ] Every acceptance criterion in the linked issue is met
@@ -36,7 +38,7 @@ See [docs/DEFINITION_OF_DONE.md](https://github.com/Psynapsyx/char-name-gen/blob
 
 ## AI involvement
 
-<!-- Who did the work. Example: "Implemented by Claude Code; human-reviewed by @Psynapsyx". -->
+<!-- Who did the work. Example: "Implemented by Claude Code; human-reviewed by the owner". -->
 
 - Author (agent / tool):
 - Anything the reviewer should look at closely:

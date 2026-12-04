@@ -9,7 +9,7 @@ const PART_START = /(^|[-'’\s])(\P{L}*?)(\p{L})/gu;
 /**
  * Lower-cases a name, then upper-cases the first letter of each part
  * separated by whitespace, a hyphen or an apostrophe, e.g.
- * "jean-LUC" -> "Jean-Luc", "o'brien" -> "O'Brien", "(the grey)" -> "(The Grey)".
+ * "jean-LUC" -> "Jean-Luc", "o'brien" -> "O'Brien", "(the great)" -> "(The Great)".
  */
 export function capitalizeWords(word: string): string {
   return word

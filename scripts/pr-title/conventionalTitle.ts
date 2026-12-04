@@ -1,5 +1,5 @@
 // Checks that a pull request title is a Conventional Commit, e.g.
-// `feat: add dwarf names (#12)` or `chore(deps): bump vite`.
+// `feat: add search box (#12)` or `chore(deps): bump vite`.
 // Used by .github/workflows/pr-title.yml. PRs are squash-merged with the PR
 // title as the commit title, so the title is what lands on `main`.
 //
@@ -10,6 +10,7 @@
 export const ALLOWED_TYPES = ['feat', 'fix', 'test', 'refactor', 'docs', 'chore', 'ci'] as const;
 
 /** Where the commit rules are written down. Linked from the failure message. */
+// TODO(template): point this at your repo.
 export const RULES_URL =
   'https://github.com/Psynapsyx/char-name-gen/blob/main/CLAUDE.md#how-work-flows';
 
@@ -49,7 +50,7 @@ export function checkPrTitle(title: string): TitleCheck {
   if (rest.trim() === '') {
     problems.push('The description after the colon is missing.');
   } else if (!rest.startsWith(' ')) {
-    problems.push('Put a space after the colon, e.g. `feat: add elves`.');
+    problems.push('Put a space after the colon, e.g. `feat: add search box`.');
   }
 
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
@@ -66,7 +67,7 @@ export function formatFailureMessage(
     '',
     ...problems.map((p) => `- ${p}`),
     '',
-    'Example: `feat: add dwarf syllable table (#12)`.',
+    'Example: `feat: add search box (#12)`.',
     `See the commit rules: ${rulesUrl}`,
     'Edit the PR title to re-run this check. No new push is needed.',
   ].join('\n');

@@ -19,7 +19,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 ## Review
 
 - [ ] PR template filled in, including "How it was tested" and "AI involvement"
-- [ ] Reviewed and approved by Jameson
+- [ ] Reviewed and approved by the owner (named in the Project section of [CLAUDE.md](../CLAUDE.md))
 - [ ] Merged to `main`, and the issue closed by the merge
 
 ## Docs
