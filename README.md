@@ -54,6 +54,8 @@ When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.g
 
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml) publishes the site to GitHub Pages. It runs only after CI passes on a push to `main`, and builds the exact commit CI tested. After deploying, it runs the Playwright smoke test against the live URL. It can also be run by hand from the Actions tab.
 
+<!-- TODO(template): your repo's path and live site URL. -->
+
 Vite's `base` is set to `/char-name-gen/` in [vite.config.ts](vite.config.ts) so asset URLs work under the Pages path. To run the end-to-end tests against an already-running site, set `PLAYWRIGHT_BASE_URL`:
 
 ```sh
@@ -62,11 +64,15 @@ PLAYWRIGHT_BASE_URL=https://psynapsyx.github.io/char-name-gen/ npx playwright te
 
 ## Releases
 
+<!-- TODO(template): your repo's Releases page. -->
+
 Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [GitHub Releases](https://github.com/Psynapsyx/char-name-gen/releases) are managed by [release-please](https://github.com/googleapis/release-please). Nobody edits the version or the changelog by hand.
 
-1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json` and adds the new entries to `CHANGELOG.md`.
+1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json`, updates `.template-version` (see [Using this template](#using-this-template)) and adds the new entries to `CHANGELOG.md`.
 2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
 3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
+
+<!-- TODO(template): delete this paragraph. It's about the template's own first release. -->
 
 Tags have no package-name prefix (`include-component-in-tag: false` in [release-please-config.json](release-please-config.json)). The first release, `0.1.0`, came out before that setting, so it has two tags on the same commit: the original one from release-please, with the package name as a prefix, and `v0.1.0` added by hand so release-please can find it and the next changelog's compare link works.
 
@@ -85,15 +91,56 @@ PRs are squash-merged, so the **PR title** is the commit that counts. The squash
 
 Breaking changes only bump the minor version before 1.0.0 (`bump-minor-pre-major` in [release-please-config.json](release-please-config.json)), so the project doesn't jump to `1.0.0` by accident. Commits that don't trigger a release are still part of the next one; they just aren't listed in the changelog.
 
-### Using this repo as a template
+## Using this template
 
-A new project made from this repo should start with no releases. Reset these files in its first PR:
+This repo is a GitHub template for starting a browser app built with AI agents. The app is a minimal sample; the template's real content is its overhead: tooling, CI, release automation, process and docs.
 
-- `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
-- `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
-- `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
+**The template is the source of truth for that overhead.** Improvements to tooling, CI, process or docs are made here first, then copied to the projects made from it. A fix made only in one project is lost to the others.
 
-The new repo also needs its own GitHub App, or the existing App installed on it, plus the variable and secret described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
+### What has changed since your project started
+
+`.template-version` in a project holds the template version it was made from. To see what has changed since then, compare it with the template's [CHANGELOG.md](https://github.com/Psynapsyx/char-name-gen/blob/main/CHANGELOG.md) and [Releases](https://github.com/Psynapsyx/char-name-gen/releases). In the template repo, `.template-version` holds the current version: release-please updates it in every Release PR, through `extra-files` in [release-please-config.json](release-please-config.json).
+
+### Start a new project
+
+Work through these steps in order. The same list is in [docs/examples/setup-project.md](docs/examples/setup-project.md) as an issue body: paste it in as the new repo's first issue, so the setup is tracked and the issue is reopened if it's closed with steps left. If you change the steps, change both.
+
+1. **Create the repo.** On the template's page, click **Use this template > Create a new repository**. Make it public: GitHub Pages and rulesets need a paid plan for private repos.
+2. **Open the setup issue.** Create an issue in the new repo with the body of [docs/examples/setup-project.md](docs/examples/setup-project.md).
+3. **Fill in every placeholder.** Each one holds the template's own value, so the template keeps building and deploying, and is marked `TODO(template)` where the file type allows a comment. Replace each value and remove its marker. `git grep -n "TODO(template)"` finds the marked ones, and [the table below](#placeholders) lists them all.
+4. **Reset the release files**, so the project starts with no releases:
+   - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
+   - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
+   - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
+5. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
+6. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
+   - Link the copy to the new repo: in the repo's **Projects** tab, click **Link a project** and pick the copy.
+   - If you want new issues added to the board automatically, turn the **Auto-add to project** workflow back on (**... > Workflows**) with a filter like `is:issue,pr is:open` for the new repo.
+   - Put the board's URL in the Project section of `CLAUDE.md` (a placeholder in step 3).
+7. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
+8. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
+9. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
+10. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
+11. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
+12. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
+
+### Placeholders
+
+| File                                     | What to replace                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `package.json`                           | `name`: your repo's name (JSON has no comments, so it isn't marked)             |
+| `index.html`                             | The page `<title>` and `h1`                                                     |
+| `e2e/smoke.spec.ts`                      | The title and heading the smoke test expects (they must match `index.html`)     |
+| `vite.config.ts`, `playwright.config.ts` | The repo name in Vite `base` and in the local test URL                          |
+| `README.md`                              | The name and description, live site, clone URL and paths, and the Releases link |
+| `CLAUDE.md`                              | The Project section: what the project is, its owner, and its board link         |
+| `LICENSE`                                | The copyright holder and year                                                   |
+| `.github/pull_request_template.md`       | The absolute link to the Definition of Done                                     |
+| `scripts/pr-title/conventionalTitle.ts`  | `RULES_URL`, the absolute link to the commit rules                              |
+| `scripts/setup-labels.ps1`               | The default `-Repo`                                                             |
+| `docs/REPO_SETTINGS.md`                  | The example GitHub App name                                                     |
+
+[scripts/template/templateDocs.test.ts](scripts/template/templateDocs.test.ts) fails if a file with a `TODO(template)` marker is missing from this table, or if the table lists a file that doesn't exist.
 
 ## License
 

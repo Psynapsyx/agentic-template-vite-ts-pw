@@ -1,7 +1,7 @@
 # Repository settings
 
 Some of the rules this project relies on live in GitHub's repository settings, not in files. A repo
-made from this one as a template (#31) does **not** copy them, so they're written down here to be
+made from this one as a template (#77) does **not** copy them, so they're written down here to be
 repeated by hand.
 
 Current as of #62. If you change a setting on GitHub, update this file in the same PR.
@@ -96,6 +96,8 @@ the release branch after every merge to `main`, so a manual run soon goes stale.
 
 1. **Your profile picture > Settings > Developer settings > GitHub Apps > New GitHub App.**
 2. Fill in the form:
+
+   <!-- TODO(template): an App name for your repo. -->
 
    | Setting                   | Value                                                           |
    | ------------------------- | --------------------------------------------------------------- |
