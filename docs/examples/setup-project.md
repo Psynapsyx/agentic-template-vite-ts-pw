@@ -12,11 +12,11 @@
 
 ### What needs doing
 
-Set up this repo, made from [the template](https://github.com/Psynapsyx/char-name-gen), as a project of its own. Follow the steps in [Using this template](https://github.com/Psynapsyx/char-name-gen#start-a-new-project) in the template's README.
+Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-template-vite-ts-pw), as a project of its own. Follow the steps in [Using this template](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#start-a-new-project) in the template's README.
 
 ### Done when
 
-- [ ] Every placeholder in the [Placeholders table](https://github.com/Psynapsyx/char-name-gen#placeholders) is filled in, and `git grep "TODO(template)"` finds nothing
+- [ ] Every placeholder in the [Placeholders table](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#placeholders) is filled in, and `git grep "TODO(template)"` finds nothing
 - [ ] The release files are reset: `version` in `package.json` is `0.1.0` (and `package-lock.json` matches), `CHANGELOG.md` is deleted, and `.release-please-manifest.json` is `{}`
 - [ ] `.template-version` is removed from `extra-files` in `release-please-config.json` and from the release-please files listed in `CLAUDE.md`, and still holds the template version this repo was made from
 - [ ] A copy of the template's board is linked to this repo, its URL is in `CLAUDE.md`, and its auto-add workflow is on (if used)
