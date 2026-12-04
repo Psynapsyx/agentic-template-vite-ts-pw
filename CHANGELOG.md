@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Psynapsyx/char-name-gen/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### Features
+
+* add the "Using this template" checklist and .template-version ([#82](https://github.com/Psynapsyx/char-name-gen/issues/82)) ([8bf4a64](https://github.com/Psynapsyx/char-name-gen/commit/8bf4a64a7c368c5f1d8106d94e2c7c24eb82ff9c))
+
 ## 0.1.0 (2026-12-03)
 
 
