@@ -12,6 +12,7 @@ export default defineConfig({
   // GitHub Pages serves the site from https://<user>.github.io/char-name-gen/,
   // so asset URLs need this prefix. It applies to dev and preview too, so every
   // environment serves the app at the same path.
+  // TODO(template): your repo's name.
   base: '/char-name-gen/',
   // Compile-time constants: Vite replaces each identifier with the given code.
   // Values must be JSON-encoded so they land in the bundle as string literals.
