@@ -9,11 +9,11 @@ import packageJson from './package.json' with { type: 'json' };
 import { shortCommitSha } from './git-commit.ts';
 
 export default defineConfig({
-  // GitHub Pages serves the site from https://<user>.github.io/char-name-gen/,
-  // so asset URLs need this prefix. It applies to dev and preview too, so every
-  // environment serves the app at the same path.
-  // TODO(template): your repo's name.
-  base: '/char-name-gen/',
+  // GitHub Pages serves the site from https://<owner>.github.io/<repo>/, so
+  // asset URLs need this prefix. It applies to dev and preview too, so every
+  // environment serves the app at the same path. The repo name is taken from
+  // `name` in package.json, which must match it (an unscoped name, no "@x/").
+  base: `/${packageJson.name}/`,
   // Compile-time constants: Vite replaces each identifier with the given code.
   // Values must be JSON-encoded so they land in the bundle as string literals.
   // Types live in src/vite-env.d.ts.
