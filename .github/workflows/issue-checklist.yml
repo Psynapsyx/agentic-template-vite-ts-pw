@@ -1,9 +1,10 @@
 name: Issue checklist
 
 # When an issue is closed as completed (for example by a merged PR that says
-# "Closes #N") while some acceptance criteria are still unticked, reopen it
-# and list the open items. The project board's "Item reopened" workflow then
-# moves it from Done to In review.
+# "Closes #N") while any checkbox in its body is still unticked, reopen it and
+# list the open items. Every checkbox counts, under any heading or none, except
+# ones in fenced code blocks or HTML comments. The project board's "Item
+# reopened" workflow then moves it from Done to In review.
 
 on:
   issues:
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   reopen-if-unticked:
-    name: Reopen if acceptance criteria are unticked
+    name: Reopen if checkboxes are unticked
     # "not planned" and "duplicate" closes are left alone on purpose.
     if: github.event.issue.state_reason == 'completed'
     runs-on: ubuntu-latest
@@ -36,7 +37,7 @@ jobs:
             const unchecked = findUncheckedCriteria(issue.body ?? '');
 
             if (unchecked.length === 0) {
-              core.info(`#${issue.number}: all acceptance criteria ticked.`);
+              core.info(`#${issue.number}: all checkboxes ticked.`);
               return;
             }
 

@@ -2,76 +2,66 @@ import { describe, expect, it } from 'vitest';
 import { findUncheckedCriteria, formatReopenComment } from './uncheckedCriteria.ts';
 
 describe('findUncheckedCriteria', () => {
-  it('returns unticked items under "Done when"', () => {
+  it('finds unticked checkboxes under a bold label, as in #60 when it was closed', () => {
+    // #60's body nine seconds before it was closed as completed. The bold
+    // label isn't a heading, so the heading-based check missed the last box.
+    const body = [
+      '**Problem:** release-please writes `.release-please-manifest.json` as compact JSON (`{".":"0.1.0"}`), which fails `npm run format:check` on the Release PR (#59, run 44401526848). Because `Lint, test and build` is a required check, the Release PR can\'t be merged.',
+      '',
+      '`CHANGELOG.md` is already in `.prettierignore` for the same reason; the manifest was missed because on `main` it is `{}`, which Prettier accepts.',
+      '',
+      '**Acceptance criteria:**',
+      '',
+      '- [x] `.release-please-manifest.json` is listed in `.prettierignore` alongside `CHANGELOG.md`',
+      '- [x] `npm run format:check` passes on `main`',
+      '- [ ] Re-running CI on the Release PR passes the "Check formatting" step',
+      '',
+    ].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual([
+      'Re-running CI on the Release PR passes the "Check formatting" step',
+    ]);
+  });
+
+  it('returns unticked checkboxes under any heading', () => {
     const body = [
       '### What needs doing',
       '',
-      'Some work.',
-      '',
-      '### Done when',
-      '',
-      '- [x] First thing',
-      '- [ ] Second thing',
-      '- [ ] Third thing',
-    ].join('\n');
-
-    expect(findUncheckedCriteria(body)).toEqual(['Second thing', 'Third thing']);
-  });
-
-  it('returns unticked items under "Acceptance criteria"', () => {
-    const body = '### Acceptance criteria\n\n- [ ] Shows ten names\n- [x] Has a button';
-
-    expect(findUncheckedCriteria(body)).toEqual(['Shows ten names']);
-  });
-
-  it('treats [x] and [X] as ticked', () => {
-    const body = '### Done when\n\n- [x] lower\n- [X] upper';
-
-    expect(findUncheckedCriteria(body)).toEqual([]);
-  });
-
-  it('ignores checkboxes in other sections', () => {
-    const body = [
-      '### Notes',
-      '',
-      '- [ ] Not a criterion',
+      '- [ ] Under the first heading',
       '',
       '### Done when',
       '',
       '- [x] Done',
+      '- [ ] Not done',
       '',
-      '### Notes, designs, references',
+      '### Notes',
       '',
-      '- [ ] Also not a criterion',
+      '- [ ] Under notes',
     ].join('\n');
 
-    expect(findUncheckedCriteria(body)).toEqual([]);
+    expect(findUncheckedCriteria(body)).toEqual([
+      'Under the first heading',
+      'Not done',
+      'Under notes',
+    ]);
   });
 
-  it('keeps subheadings inside the criteria section', () => {
-    const body = [
-      '## Done when',
-      '',
-      '### After merge',
-      '',
-      '- [ ] Run it on main',
-      '',
-      '## Notes',
-      '',
-      '- [ ] Ignored',
-    ].join('\n');
-
-    expect(findUncheckedCriteria(body)).toEqual(['Run it on main']);
-  });
-
-  it('matches headings case-insensitively at any level', () => {
-    expect(findUncheckedCriteria('# done WHEN\n- [ ] One')).toEqual(['One']);
+  it('returns unticked checkboxes when there is no heading', () => {
+    expect(findUncheckedCriteria('Some text.\n\n- [ ] One\n- [x] Two')).toEqual(['One']);
   });
 
   it('counts nested items and other list markers', () => {
-    const body = '### Done when\n\n* [ ] Star\n+ [ ] Plus\n  - [ ] Nested';
+    const body = '* [ ] Star\n+ [ ] Plus\n- [ ] Dash\n  - [ ] Nested\n    * [ ] Deeper';
 
-    expect(findUncheckedCriteria(body)).toEqual(['Star', 'Plus', 'Nested']);
+    expect(findUncheckedCriteria(body)).toEqual(['Star', 'Plus', 'Dash', 'Nested', 'Deeper']);
+  });
+
+  it('treats [x] and [X] as ticked', () => {
+    expect(findUncheckedCriteria('- [x] lower\n- [X] upper')).toEqual([]);
+  });
+
+  it('ignores plain bullets', () => {
+    expect(findUncheckedCriteria('- Optional idea\n- [] Not a checkbox')).toEqual([]);
   });
 
   it('handles Windows line endings', () => {
@@ -80,22 +70,58 @@ describe('findUncheckedCriteria', () => {
     expect(findUncheckedCriteria(body)).toEqual(['One']);
   });
 
-  it('returns nothing when there is no criteria section', () => {
-    expect(findUncheckedCriteria('### Notes\n\n- [ ] Something')).toEqual([]);
+  it('ignores checkboxes in backtick code blocks', () => {
+    const body = ['```markdown', '- [ ] Example', '```', '- [ ] Real'].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['Real']);
   });
 
-  it('returns nothing when the criteria section has no checkboxes', () => {
-    expect(findUncheckedCriteria('### Done when\n\nIt works.')).toEqual([]);
+  it('ignores checkboxes in tilde code blocks', () => {
+    const body = ['~~~', '- [ ] Example', '~~~', '- [ ] Real'].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['Real']);
+  });
+
+  it('only closes a code block with a matching fence', () => {
+    const body = [
+      '````',
+      '```',
+      '- [ ] Still code',
+      '~~~~',
+      '- [ ] Still code too',
+      '````',
+      '- [ ] Real',
+    ].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['Real']);
+  });
+
+  it('ignores checkboxes in indented code blocks inside list items', () => {
+    const body = ['- Example:', '  ```', '  - [ ] Example', '  ```', '- [ ] Real'].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['Real']);
+  });
+
+  it('ignores checkboxes in a one-line HTML comment', () => {
+    const body = '<!-- - [ ] Hidden -->\n- [ ] Visible <!-- with a note -->';
+
+    expect(findUncheckedCriteria(body)).toEqual(['Visible']);
+  });
+
+  it('ignores checkboxes in a multi-line HTML comment', () => {
+    const body = ['<!--', '- [ ] Hidden', '- [ ] Also hidden', '-->', '- [ ] Visible'].join('\n');
+
+    expect(findUncheckedCriteria(body)).toEqual(['Visible']);
+  });
+
+  it('reads text after a comment closes on the same line', () => {
+    const body = '<!-- note\nmore -->- [ ] After\n<!-- a --> <!-- b\n- [ ] Hidden\n-->';
+
+    expect(findUncheckedCriteria(body)).toEqual(['After']);
   });
 
   it('returns nothing for an empty body', () => {
     expect(findUncheckedCriteria('')).toEqual([]);
-  });
-
-  it('accepts custom headings', () => {
-    const body = '### Exit criteria\n\n- [ ] Ship it';
-
-    expect(findUncheckedCriteria(body, ['Exit criteria'])).toEqual(['Ship it']);
   });
 });
 
@@ -103,7 +129,14 @@ describe('formatReopenComment', () => {
   it('lists each unticked item as a checkbox', () => {
     const comment = formatReopenComment(['First', 'Second']);
 
+    expect(comment).toMatch(/^Reopened because some checkboxes/);
     expect(comment).toContain('- [ ] First\n- [ ] Second');
-    expect(comment).toMatch(/^Reopened because/);
+  });
+
+  it('explains how to mark items as optional', () => {
+    const comment = formatReopenComment(['First']);
+
+    expect(comment).toContain('Every checkbox in an issue counts as required.');
+    expect(comment).toContain('make it a plain bullet, or move it to a comment on the issue');
   });
 });

@@ -1,42 +1,58 @@
-// Finds unticked acceptance-criteria checkboxes in an issue body.
+// Finds unticked checkboxes in an issue body. Every checkbox counts as
+// required, wherever it is: optional items should be plain bullets, or
+// checkboxes in a comment on the issue, which this doesn't read.
 // Used by .github/workflows/issue-checklist.yml to reopen issues that were
-// closed (usually by a merged PR) before every criterion was ticked.
+// closed (usually by a merged PR) before every checkbox was ticked.
 //
 // This module must stay free of Node APIs and dependencies: the workflow
 // imports it directly with Node's built-in TypeScript type stripping.
 
-/** Section headings whose checkboxes count as acceptance criteria. */
-export const CRITERIA_HEADINGS = ['Done when', 'Acceptance criteria'];
-
-const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+// A fence opens with 3+ backticks or tildes. Leading spaces are allowed so
+// that fences inside list items count too.
+const FENCE = /^\s*(`{3,}|~{3,})/;
+const CLOSING_FENCE = /^\s*(`{3,}|~{3,})\s*$/;
 const UNTICKED = /^\s*[-*+]\s+\[ \]\s+(.+?)\s*$/;
+const COMMENT_OPEN = '<!--';
+const COMMENT_CLOSE = '-->';
 
 /**
- * Returns the text of every unticked checkbox (`- [ ] ...`) found under a
- * criteria heading. A section runs until the next heading of the same or a
- * higher level. Checkboxes in any other section are ignored.
+ * Returns the text of every unticked checkbox (`- [ ] ...`) in the body,
+ * under any heading or none. Checkboxes inside fenced code blocks (examples)
+ * and HTML comments (not visible, so they can't be ticked) are ignored.
  */
-export function findUncheckedCriteria(
-  body: string,
-  headings: readonly string[] = CRITERIA_HEADINGS,
-): string[] {
-  const wanted = new Set(headings.map((h) => h.toLowerCase()));
+export function findUncheckedCriteria(body: string): string[] {
   const unchecked: string[] = [];
-  let sectionLevel: number | null = null;
+  let fence: string | null = null;
+  let inComment = false;
 
-  for (const line of body.split(/\r?\n/)) {
-    const heading = HEADING.exec(line);
-    if (heading) {
-      const level = heading[1].length;
-      if (wanted.has(heading[2].toLowerCase())) {
-        sectionLevel = level;
-      } else if (sectionLevel !== null && level <= sectionLevel) {
-        sectionLevel = null;
+  for (const rawLine of body.split(/\r?\n/)) {
+    let line = rawLine;
+
+    if (inComment) {
+      const end = line.indexOf(COMMENT_CLOSE);
+      if (end === -1) continue;
+      line = line.slice(end + COMMENT_CLOSE.length);
+      inComment = false;
+    }
+
+    if (fence !== null) {
+      // A closing fence uses the same character, at least as many times,
+      // with nothing after it.
+      const closing = CLOSING_FENCE.exec(line);
+      if (closing && closing[1][0] === fence[0] && closing[1].length >= fence.length) {
+        fence = null;
       }
       continue;
     }
 
-    if (sectionLevel === null) continue;
+    const opening = FENCE.exec(line);
+    if (opening) {
+      fence = opening[1];
+      continue;
+    }
+
+    ({ line, inComment } = stripComments(line));
+
     const box = UNTICKED.exec(line);
     if (box) unchecked.push(box[1]);
   }
@@ -44,14 +60,32 @@ export function findUncheckedCriteria(
   return unchecked;
 }
 
+/**
+ * Removes HTML comments from one line. If a comment opens but doesn't close
+ * on this line, returns the text before it and reports that a comment is
+ * still open.
+ */
+function stripComments(line: string): { line: string; inComment: boolean } {
+  let rest = line;
+  let kept = '';
+  for (;;) {
+    const start = rest.indexOf(COMMENT_OPEN);
+    if (start === -1) return { line: kept + rest, inComment: false };
+    kept += rest.slice(0, start);
+    const end = rest.indexOf(COMMENT_CLOSE, start + COMMENT_OPEN.length);
+    if (end === -1) return { line: kept, inComment: true };
+    rest = rest.slice(end + COMMENT_CLOSE.length);
+  }
+}
+
 /** Builds the comment posted when an issue is reopened. */
 export function formatReopenComment(unchecked: readonly string[]): string {
   const items = unchecked.map((item) => `- [ ] ${item}`).join('\n');
   return [
-    'Reopened because some acceptance criteria are still unticked:',
+    'Reopened because some checkboxes in the issue are still unticked:',
     '',
     items,
     '',
-    'Tick them when they are done and close the issue again. If an item is no longer needed, remove it from the issue, or close the issue as "not planned".',
+    'Every checkbox in an issue counts as required. Tick them when they are done and close the issue again. If an item is optional, make it a plain bullet, or move it to a comment on the issue. If it is no longer needed, remove it, or close the issue as "not planned".',
   ].join('\n');
 }

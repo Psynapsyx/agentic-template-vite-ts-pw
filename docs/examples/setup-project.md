@@ -2,9 +2,9 @@
   Paste everything below this comment into the new repo's first issue, with a
   title like "[Task] Set up the project from the template".
 
-  The "### Done when" heading and the "- [ ]" checkboxes matter: the reopen
-  workflow (.github/workflows/issue-checklist.yml) looks for that heading, and
-  reopens the issue if it's closed with any of these boxes unticked.
+  The "- [ ]" checkboxes matter: the reopen workflow
+  (.github/workflows/issue-checklist.yml) reopens the issue if it's closed with
+  any of them unticked.
 
   Each step is explained in "Using this template" in the template's README.
   Keep the two lists in step.
