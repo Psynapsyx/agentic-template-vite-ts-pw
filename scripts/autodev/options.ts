@@ -74,7 +74,7 @@ export const OPTIONS: readonly OptionDefinition[] = [
     key: 'parallelAgents',
     default: false,
     description:
-      'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label.',
+      'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed.',
     enforcedBy: 'instructions',
   },
 ];

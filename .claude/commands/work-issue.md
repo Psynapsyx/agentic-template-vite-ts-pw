@@ -10,15 +10,17 @@ Check that the issue has the `agent-ready` label, with `gh issue view $ARGUMENTS
 
 ## 2. Take the lock
 
-The `agent-working` label marks an issue an agent is working on right now. The board's "In progress" column isn't the lock: issues stay there while they wait on a follow-up issue.
+The `agent-working` label marks an issue an agent has: one it's working on, or whose PR is open. It stays on the issue until its PR is merged or closed. The board's "In progress" column isn't the lock: issues stay there while they wait on a follow-up issue.
 
 1. List the locked issues: `gh issue list --label agent-working --json number,title,updatedAt`.
 2. If this issue already has `agent-working`, another agent may be on it. Stop and ask the owner.
-3. If `parallelAgents` is `false` and any other issue has `agent-working`, stop. Name that issue, and say that only one agent works at a time while `parallelAgents` is `false`. An issue in "In progress" without the label never blocks.
-4. Check every other lock for staleness, whatever `parallelAgents` says. A lock is stale when its issue hasn't changed for 24 hours (`updatedAt`) and its branch has had no commits in that time. Find the branch with `git fetch origin` and `git for-each-ref --format='%(refname:short) %(committerdate:iso8601)' 'refs/remotes/origin/*/<number>-*'`; no branch counts as no commits. Flag each stale lock to the owner. Never remove another issue's lock yourself.
+3. If `parallelAgents` is `false` and any other issue has `agent-working`, stop. Name that issue, and say that only one agent works at a time while `parallelAgents` is `false`, and that its lock stays until its PR is merged or closed. An issue in "In progress" without the label never blocks.
+4. Check every other lock for staleness, whatever `parallelAgents` says. A lock is stale when its issue hasn't changed for 24 hours (`updatedAt`), its branch has had no commits in that time, and it has no open PR. Find the branch with `git fetch origin` and `git for-each-ref --format='%(refname:short) %(committerdate:iso8601)' 'refs/remotes/origin/*/<number>-*'`; no branch counts as no commits. Find open PRs with `gh pr list --state open --json number,headRefName,body`: a PR is the issue's if its branch is `<type>/<number>-<slug>` or its body says `Closes #<number>`. An open PR counts as activity, so a PR waiting for review never makes its lock stale. Flag each stale lock to the owner. Never remove another issue's lock yourself.
 5. Add the lock: `gh issue edit $ARGUMENTS --add-label agent-working`.
 
-**Release the lock whenever you stop**, however you stop: after opening the PR, after posting blocking questions (step 6), after finding nothing left for an agent to do (step 4), or on giving up. Run `gh issue edit $ARGUMENTS --remove-label agent-working`.
+**Keep the lock once you've opened the PR.** It stays until the PR is merged or closed, when the agent-lock workflow (`.github/workflows/agent-lock.yml`) removes it. It also removes it when the issue is closed.
+
+**Release the lock yourself whenever you stop without opening a PR**: after posting blocking questions (step 6), after finding nothing left for an agent to do or only items for the owner (step 4), or on giving up. Run `gh issue edit $ARGUMENTS --remove-label agent-working`.
 
 If `parallelAgents` is `true`, other agents may be working in this repo at the same time:
 
@@ -83,7 +85,7 @@ Commit, push and open a PR using the template, with every section filled in. Don
 Once the PR is open:
 
 1. If `agentMovesBoardStatus` is `true`, move the issue to "In review". If it's `false`, tell the owner they may want to.
-2. Release the lock (see step 2).
+2. Keep the lock: don't remove `agent-working`. The agent-lock workflow removes it when the PR is merged or closed (see step 2).
 3. Follow up on the PR as "Fixing your own PR" in CLAUDE.md describes, depending on `agentFixesOwnPrs`. Start by watching its checks with `gh pr checks <PR number> --watch`.
 
 ## Board status

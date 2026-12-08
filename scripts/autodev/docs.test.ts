@@ -70,3 +70,35 @@ describe('PR template', () => {
     expect(prTemplate).toContain(heading);
   });
 });
+
+describe('the agent-working lock lasts until the PR closes (#105)', () => {
+  it('/work-issue keeps the lock after opening the PR', () => {
+    const openThePr = workIssue.slice(workIssue.indexOf('## 8. Open the PR'));
+    expect(openThePr).toContain("Keep the lock: don't remove `agent-working`");
+    expect(openThePr).not.toContain('Release the lock');
+  });
+
+  it('/work-issue still releases the lock itself when it stops without a PR', () => {
+    expect(workIssue).toContain('Release the lock yourself whenever you stop without opening a PR');
+    expect(workIssue).toContain('--remove-label agent-working');
+  });
+
+  it('the stale-lock check counts an open PR as activity', () => {
+    expect(workIssue).toContain('gh pr list --state open');
+    expect(workIssue).toContain('An open PR counts as activity');
+  });
+
+  it('describes the label as "an agent has this issue"', () => {
+    expect(setupLabels).toContain('Description = "An agent has this issue"');
+    expect(autodevDoc).toContain('("An agent has this issue")');
+    expect(`${setupLabels}\n${autodevDoc}\n${workIssue}`).not.toContain('right now');
+  });
+
+  it.each([
+    ['docs/AUTODEV.md', autodevDoc],
+    ['CLAUDE.md', claudeMd],
+    ['/work-issue', workIssue],
+  ])('%s names the workflow that removes the lock', (_name, text) => {
+    expect(text).toContain('agent-lock');
+  });
+});
