@@ -41,6 +41,30 @@ describe('labels the agent workflow relies on', () => {
   );
 });
 
+describe('issues worked before (#103)', () => {
+  it('/work-issue has a step that checks for earlier work before planning', () => {
+    const earlierWork = workIssue.indexOf('## 4. Check for earlier work');
+    expect(earlierWork).toBeGreaterThan(-1);
+    expect(earlierWork).toBeLessThan(workIssue.indexOf('## 5. Plan'));
+    expect(workIssue).toContain('closedByPullRequestsReferences');
+  });
+
+  it.each([
+    ['/work-issue', workIssue],
+    ['CLAUDE.md', claudeMd],
+  ])('%s says never to remove a checkbox', (_name, text) => {
+    expect(text).toContain('Never remove a checkbox');
+  });
+
+  it.each([
+    ['4', 'Check for earlier work'],
+    ['6', 'Open questions'],
+  ])('step %s cited in CLAUDE.md is "%s" in /work-issue', (step, heading) => {
+    expect(claudeMd).toContain(`Step ${step} of \`.claude/commands/work-issue.md\``);
+    expect(workIssue).toContain(`## ${step}. ${heading}`);
+  });
+});
+
 describe('PR template', () => {
   it.each([['## Issue checkboxes'], ['## Open questions']])('has a "%s" section', (heading) => {
     expect(prTemplate).toContain(heading);

@@ -60,6 +60,7 @@ The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Crea
 
 - **Fixing a PR:** an agent never force-pushes, never changes a PR's scope to make a check pass, and never weakens or skips a test or check. It stops and asks after 3 failed attempts at the same check.
 - **Creating issues:** an agent never adds `agent-ready` to an issue it files, so the owner still decides whether it gets worked.
+- **Ticking checkboxes:** an agent never removes a checkbox, turns it into a plain bullet or moves it to a comment to make a checklist pass, even when `agentTicksCheckboxes` is `true`. On an issue the issue-checklist workflow reopened, `/work-issue` works only the unticked items, and hands items only the owner can do back to the owner.
 
 ### Open questions under `skipPlanApproval`
 
