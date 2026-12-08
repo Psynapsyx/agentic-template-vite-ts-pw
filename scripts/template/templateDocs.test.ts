@@ -22,6 +22,7 @@ const repoFiles = import.meta.glob<string>(
     '!/playwright-report/**',
     '!/test-results/**',
     '!/.claude/settings.local.json',
+    '!/autodev.local.json',
     '!/.env*',
   ],
   { query: '?raw', import: 'default', eager: true },

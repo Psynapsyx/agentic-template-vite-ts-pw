@@ -123,6 +123,7 @@ describe('the merge options', () => {
     expect(decision).toEqual({
       action: 'block',
       ruleId: 'agentMergesPrs',
+      decidedBy: ['agentMergesPrs'],
       reason:
         'Blocked by the autodev option "agentMergesPrs", which is false. The owner merges PRs. ' +
         'Tell the owner the PR is ready for review. To allow this, the owner can set ' +
@@ -136,6 +137,20 @@ describe('the merge options', () => {
     expect(decision.action === 'block' && decision.reason).toContain(
       'PR #42 is the Release PR: merging it publishes a version, a tag and a GitHub release.',
     );
+  });
+
+  it.each([
+    ['a normal PR', normalPr, {}, ['agentMergesPrs']],
+    ['the Release PR', releasePr, {}, ['agentMergesPrs', 'agentMergesReleasePr']],
+    [
+      'the Release PR, allowed',
+      releasePr,
+      { agentMergesReleasePr: true },
+      ['agentMergesPrs', 'agentMergesReleasePr'],
+    ],
+    ['a PR that fails a condition', { ...normalPr, isDraft: true }, {}, ['agentMergesPrs']],
+  ])('names the options that decided a merge of %s', (_name, pr, options, decidedBy) => {
+    expect(decide(PR_MERGE, pr, options).decidedBy).toEqual(decidedBy);
   });
 
   it('blocks merges hidden in a longer command line', () => {

@@ -1,13 +1,16 @@
 // Claude Code PreToolUse hook for the Bash and PowerShell tools, registered in
-// .claude/settings.json. It loads autodev.json and blocks commands that a rule
-// in rules.ts forbids under that config. See docs/AUTODEV.md.
+// .claude/settings.json. It loads autodev.json, with the owner's local
+// overrides from autodev.local.json on top, and blocks commands that a rule in
+// rules.ts forbids under that config. See docs/AUTODEV.md.
 //
 // Run with Node 24, which runs .ts files directly:
 //   node scripts/autodev/hook.ts < event.json
 //
 // It reads the hook event as JSON on stdin. To block a command it prints a
 // "deny" decision, whose reason the agent sees. Otherwise it prints nothing,
-// and the command goes through Claude Code's usual permission checks.
+// or only a message for the user (a warning, or that a local override allowed
+// the command), and the command goes through Claude Code's usual permission
+// checks.
 //
 // It never crashes the session: if it can't read the config it uses the
 // defaults and says so, and any other error lets the command through with a
@@ -21,7 +24,8 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { CONFIG_FILE, defaultConfig, parseConfig } from './config.ts';
+import { CONFIG_FILE, LOCAL_CONFIG_FILE, loadConfig } from './config.ts';
+import { hookOutput } from './hookOutput.ts';
 import { evaluate, RULES } from './rules.ts';
 
 // The limit on each gh call the merge rules make. Three or more calls must
@@ -44,22 +48,12 @@ function ghRunner(cwd) {
     });
 }
 
-const configUrl = new URL(`../../${CONFIG_FILE}`, import.meta.url);
-
-/** Loads autodev.json. A missing file means all defaults. */
-async function loadConfig() {
-  let text = null;
+/** Reads a file at the repo root: its text, null if missing, or { error }. */
+async function readRootFile(name) {
   try {
-    text = await readFile(configUrl, 'utf8');
+    return await readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
   } catch (error) {
-    if (error?.code !== 'ENOENT') {
-      return { config: defaultConfig(), warning: `couldn't read ${CONFIG_FILE}: ${error}` };
-    }
-  }
-  try {
-    return { config: parseConfig(text), warning: null };
-  } catch (error) {
-    return { config: defaultConfig(), warning: error.message };
+    return error?.code === 'ENOENT' ? null : { error: String(error) };
   }
 }
 
@@ -74,22 +68,10 @@ async function main() {
   const command = event?.tool_input?.command;
   if (typeof command !== 'string') return {};
 
-  const { config, warning } = await loadConfig();
+  const loaded = loadConfig(await readRootFile(CONFIG_FILE), await readRootFile(LOCAL_CONFIG_FILE));
   const cwd = typeof event.cwd === 'string' ? event.cwd : process.cwd();
-  const decision = evaluate(command, config, RULES, ghRunner(cwd));
-  const output = {};
-
-  if (warning !== null) {
-    output.systemMessage = `autodev hook: ${warning} Using the default options until it's fixed.`;
-  }
-  if (decision.action === 'block') {
-    output.hookSpecificOutput = {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: decision.reason,
-    };
-  }
-  return output;
+  const decision = evaluate(command, loaded.config, RULES, ghRunner(cwd));
+  return hookOutput(decision, loaded);
 }
 
 let output;
