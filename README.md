@@ -48,7 +48,7 @@ Every pull request and every push to `main` runs [.github/workflows/ci.yml](.git
 
 The dependency audit uses [audit-ci](https://github.com/IBM/audit-ci) with [audit-ci.jsonc](audit-ci.jsonc). An accepted advisory is allowlisted only for an exact dependency path, so the same advisory through another package still fails. Every entry must give a reason and link the issue that will remove it.
 
-When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.github/workflows/issue-checklist.yml) checks its **Done when** or **Acceptance criteria** section. If any boxes there are still unticked, it reopens the issue and comments with a list of them, and the board moves the issue to **In review** rather than **Done**. To get past it, tick the boxes and close the issue again, remove items that are no longer needed, or close the issue as "not planned". The checkbox logic is in [scripts/issue-checklist/](scripts/issue-checklist/).
+When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.github/workflows/issue-checklist.yml) checks every checkbox in its body, under any heading or none: a checkbox means "required". If any are still unticked, it reopens the issue and comments with a list of them, and the board moves the issue to **In review** rather than **Done**. To get past it, tick the boxes and close the issue again, remove items that are no longer needed, or close the issue as "not planned". Write optional items as plain bullets, or put optional checkboxes in a comment on the issue, because comments aren't checked. Checkboxes inside fenced code blocks and HTML comments are ignored. The checkbox logic is in [scripts/issue-checklist/](scripts/issue-checklist/).
 
 ## Deployment
 

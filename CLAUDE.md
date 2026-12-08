@@ -58,6 +58,12 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 
 **Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It reads the issue and proposes a plan, then waits for approval before branching and implementing.
 
+## Writing issues
+
+- Use the matching issue template's sections.
+- **A checkbox means "required".** When an issue is closed as completed with any unticked checkbox in its body, under any heading, the issue-checklist workflow reopens it.
+- Use plain bullets for anything optional, or put optional checkboxes in a comment on the issue (comments aren't checked).
+
 ## Testing
 
 - **Unit tests (Vitest):** all logic. Keep it in pure functions, separate from the DOM, so it is easy to test.
