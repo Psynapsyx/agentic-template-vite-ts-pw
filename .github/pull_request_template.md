@@ -19,6 +19,21 @@ Closes #
 - End-to-end tests:
 - Manual checks:
 
+## Issue checkboxes
+
+<!--
+  If the agent ticked boxes in the issue: each ticked item and how it was checked (a test name, a command and its output, or a link).
+  Otherwise: the items believed done, for the owner to tick. See "Ticking checkboxes" in CLAUDE.md.
+-->
+
+## Open questions
+
+<!--
+  Questions the issue left open that didn't block the work, each with the assumption the code makes.
+  A PR with open questions is a draft with the needs-human label. Once every question is answered and the code follows the answers, record each answer here, remove the label and mark the PR ready.
+  Remove this section if there are none.
+-->
+
 ## Screenshots
 
 <!-- For UI changes: before / after. Delete if not applicable. -->

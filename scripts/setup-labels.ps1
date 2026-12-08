@@ -37,6 +37,8 @@ $labels = @(
     # an issue came from.
     @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Approved by the owner for an agent to work on" },
     @{ Name = "agent-created";      Color = "C5DEF5"; Description = "Opened by an agent" },
+    # agent-working is the lock /work-issue takes while an agent works an issue.
+    @{ Name = "agent-working";      Color = "FEF2C0"; Description = "An agent is working on this right now" },
     @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for the owner" }
 )
 

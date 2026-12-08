@@ -28,8 +28,53 @@ export interface OptionDefinition {
 }
 
 /**
- * Every option. Empty for now: each option is added by its own follow-up
- * issue, which adds a row here and the matching property to
- * autodev.schema.json.
+ * Every option. Each one is added by its own issue, which adds a row here and
+ * the matching property to autodev.schema.json. docs/AUTODEV.md describes
+ * each option in full.
  */
-export const OPTIONS: readonly OptionDefinition[] = [];
+export const OPTIONS: readonly OptionDefinition[] = [
+  // Agent behaviour (#99). Instructions only: .claude/commands/work-issue.md,
+  // CLAUDE.md and the PR template say what to do either way.
+  {
+    key: 'agentTicksCheckboxes',
+    default: true,
+    description:
+      'Agents tick issue checkboxes they have verified, and list in the PR how each was checked. When false, they list the items they believe are done, for the owner to tick.',
+    enforcedBy: 'instructions',
+  },
+  {
+    key: 'agentMovesBoardStatus',
+    default: true,
+    description:
+      '/work-issue moves issues to "In progress" and "In review" on the project board. When false, the agent says which moves the owner may want to make.',
+    enforcedBy: 'instructions',
+  },
+  {
+    key: 'skipPlanApproval',
+    default: true,
+    description:
+      '/work-issue goes straight from the issue to a PR, with its plan in the PR description. When false, it proposes a plan and waits for approval.',
+    enforcedBy: 'instructions',
+  },
+  {
+    key: 'agentCreatesIssues',
+    default: true,
+    description:
+      'Agents file follow-up issues themselves, labelled agent-created. When false, they draft the issue text for the owner to file.',
+    enforcedBy: 'instructions',
+  },
+  {
+    key: 'agentFixesOwnPrs',
+    default: true,
+    description:
+      "Agents fix their own PR's failed checks and answer its review comments without asking first. When false, they report and propose fixes, and wait for approval before pushing.",
+    enforcedBy: 'instructions',
+  },
+  {
+    key: 'parallelAgents',
+    default: false,
+    description:
+      'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label.',
+    enforcedBy: 'instructions',
+  },
+];

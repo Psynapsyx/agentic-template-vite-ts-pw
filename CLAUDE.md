@@ -45,18 +45,18 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 
 `main` is protected by a repository ruleset (see [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md)). Direct pushes, force pushes and deleting `main` are all rejected, and a PR can only be squash-merged once the `Lint, test and build` and `Conventional Commit title` checks pass. If a push is rejected with `GH013: Repository rule violations`, push to your branch and open a PR. Never try to work around the rule. If you rename a required CI job, update the ruleset docs and JSON in the same PR.
 
-1. **Every change starts from a GitHub issue that has the `agent-ready` label.** The label is the owner's approval for an agent to work the issue. If there is no issue, stop and ask for one (or draft one for the owner to approve). If the issue doesn't have `agent-ready`, stop and ask the owner to add it. Never add `agent-ready` yourself: a hook blocks it (see [docs/AUTODEV.md](docs/AUTODEV.md#the-trust-gate)).
-2. **Read the whole issue**, including acceptance criteria and comments. If anything is ambiguous, ask in an issue comment rather than guessing.
+1. **Every change starts from a GitHub issue that has the `agent-ready` label.** The label is the owner's approval for an agent to work the issue. If there is no issue, create one or draft one for the owner, depending on `agentCreatesIssues` (see [Creating issues](#creating-issues)), then stop: an agent can't work an issue until the owner adds `agent-ready`. If the issue doesn't have `agent-ready`, stop and ask the owner to add it. Never add `agent-ready` yourself: a hook blocks it (see [docs/AUTODEV.md](docs/AUTODEV.md#the-trust-gate)).
+2. **Read the whole issue**, including acceptance criteria and comments. If anything is ambiguous, don't guess silently. A blocking question (one that changes the design, an acceptance criterion or user-facing behaviour) goes in an issue comment, with the `needs-human` label, and work stops. A non-blocking one (naming, wording, one edge case) can be implemented with your best assumption in a draft PR that lists it under "Open questions". Step 5 of `.claude/commands/work-issue.md` has examples.
 3. **Branch from `main`** using `<type>/<issue-number>-<short-slug>`:
    - `feat/12-search-box`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-storage-options`
 4. **Commit with Conventional Commits:** `feat: add search box (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
 5. **Write or update tests alongside the code** (see Testing below). Run lint and all tests before opening a PR.
 6. **Open a pull request** using the PR template. Put `Closes #<issue>` in the body and fill in every section, including "AI involvement". The PR title must also be a Conventional Commit, because PRs are squash-merged and the title becomes the commit on `main`. The "PR title" CI check (`.github/workflows/pr-title.yml`) enforces this; editing the title re-runs it.
 7. **Never push to `main`, never merge your own PR, never force-push a shared branch.** The owner reviews and merges.
-8. **One issue per PR.** If you find other problems, note them in the PR or draft a new issue; don't fix them in passing.
+8. **One issue per PR.** If you find other problems, note them in the PR or raise a new issue (see [Creating issues](#creating-issues)); don't fix them in passing.
 9. **Never bump versions or edit the changelog by hand.** release-please owns `version` in `package.json` and `package-lock.json`, `CHANGELOG.md`, `.release-please-manifest.json` and `.template-version`, and updates them in its Release PR (see "Releases" in the README). Your PR title decides the next version, so pick its type carefully: `fix:` is a patch, `feat:` is a minor, and `!` marks a breaking change. Don't merge, edit or close the Release PR; the owner releases by merging it. Change `release-please-config.json` only when an issue asks for it.
 
-**Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It checks the issue has `agent-ready`, reads it and proposes a plan, then waits for approval before branching and implementing.
+**Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It checks the issue has `agent-ready`, takes the `agent-working` lock, plans, implements and opens a PR. Whether it waits for plan approval, moves the board and fixes its own PR depends on the [autodev options](#autodev-options).
 
 ## Autodev options
 
@@ -73,6 +73,38 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 - Use plain bullets for anything optional, or put optional checkboxes in a comment on the issue (comments aren't checked).
 - **Every issue needs at least one checkbox**, usually under `Done when` or `Acceptance criteria`. If it has none, the workflow posts a nudge comment, which it deletes once a checkbox is added.
 - **Issues an agent opens get the `agent-created` label** ("Opened by an agent"). It only shows where an issue came from; nothing relies on it. An agent never adds `agent-ready`.
+
+### Creating issues
+
+Depends on `agentCreatesIssues` in `autodev.json`.
+
+- **`true`:** file the issue yourself.
+  1. Check for an existing issue on the same problem first: `gh issue list --state all --search "<key words>"`. If there is one, comment on it instead of filing another.
+  2. File it with the matching issue template's sections and at least one checkbox: `gh issue create --label agent-created ...`, plus a type and priority label. Never add `agent-ready`; the owner decides whether it gets worked.
+  3. Add it to the board (`gh project item-add`, as in "Board status" in `.claude/commands/work-issue.md`).
+  4. Link it from the issue or PR it came from, with a comment like `Follow-up: #<number>`.
+- **`false`:** draft the issue's title and body, with the template's sections and at least one checkbox, and give them to the owner to file.
+
+### Ticking checkboxes
+
+Depends on `agentTicksCheckboxes` in `autodev.json`. It applies to every issue type.
+
+- **`true`:** tick a box only once you've verified it: a test covers it and passes, or you ran a command and saw the result. Edit only the boxes you verified: read the current body, change just those `- [ ]` to `- [x]`, and write it back with `gh issue edit <number> --body-file <file>`. In the PR's "Issue checkboxes" section, list each item you ticked with how it was checked: a test name, a command and its output, or a link.
+- **`false`:** leave every box alone. List the items you believe are done in the PR's "Issue checkboxes" section, for the owner to tick.
+
+Either way, never tick a box for something you only believe is done.
+
+## Fixing your own PR
+
+Once your PR is open, its checks may fail and the owner may leave review comments. What you do depends on `agentFixesOwnPrs` in `autodev.json`.
+
+- **`true`:** watch the checks (`gh pr checks <number> --watch`). When one fails, read its log (`gh run view <run id> --log-failed`), fix the cause, and push a new commit. Answer every review comment, either by fixing it or by replying with the reason it wasn't changed.
+- **`false`:** report each failure and review comment to the owner with the fix you propose, and wait for approval before pushing anything.
+
+Either way:
+
+- Never force-push, never change the PR's scope to make a check pass, and never weaken or skip a test or check.
+- If the same check fails 3 times after your fixes, stop and ask the owner.
 
 ## Testing
 

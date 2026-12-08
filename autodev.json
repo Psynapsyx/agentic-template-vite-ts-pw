@@ -1,3 +1,9 @@
 {
-  "$schema": "./autodev.schema.json"
+  "$schema": "./autodev.schema.json",
+  "agentTicksCheckboxes": true,
+  "agentMovesBoardStatus": true,
+  "skipPlanApproval": true,
+  "agentCreatesIssues": true,
+  "agentFixesOwnPrs": true,
+  "parallelAgents": false
 }
