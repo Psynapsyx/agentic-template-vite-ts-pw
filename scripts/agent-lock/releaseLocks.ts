@@ -33,7 +33,8 @@ const ISSUE_REF = String.raw`(?:https://github\.com/([\w.-]+)/([\w.-]+)/issues/|
  * and without duplicates:
  *
  * - issues its body closes with a closing keyword ("Closes #12", "fixes: #12"),
- *   ignoring fenced code blocks and HTML comments, as GitHub does;
+ *   ignoring fenced code blocks, inline code spans and HTML comments, as
+ *   GitHub does;
  * - the issue in its branch name, `<type>/<number>-<slug>` (see CLAUDE.md);
  * - the issue at the end of its title, `feat: add search box (#12)`.
  *
@@ -61,10 +62,16 @@ export function findLinkedIssues(pr: PullRequestRefs, repo: Repo): number[] {
   return [...numbers].sort((a, b) => a - b);
 }
 
+// An inline code span, as CommonMark defines it: a run of backticks, then
+// anything up to the next run of exactly as many backticks. A span can wrap
+// onto the next line, but not across a blank line, which ends the paragraph.
+const CODE_SPAN = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
+
 function stripIgnored(markdown: string): string {
   return markdown
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '');
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
+    .replace(CODE_SPAN, '');
 }
 
 function isSameRepo(owner: string, name: string, repo: Repo): boolean {
