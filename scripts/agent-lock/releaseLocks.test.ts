@@ -72,6 +72,33 @@ describe('findLinkedIssues', () => {
     expect(findLinkedIssues(pr(body), REPO)).toEqual([4]);
   });
 
+  it('ignores closing keywords in inline code spans', () => {
+    const body = 'The parser reads lines like `Closes #12` and `fixes: #13`. Closes #105';
+    expect(findLinkedIssues(pr(body), REPO)).toEqual([105]);
+  });
+
+  it('ignores closing keywords in code spans opened with several backticks', () => {
+    const body = [
+      'Write it as `` `Closes #12` `` in the body.',
+      'Or as ``` ``Fixes #13`` ```.',
+      'Closes #105',
+    ].join('\n');
+    expect(findLinkedIssues(pr(body), REPO)).toEqual([105]);
+  });
+
+  it('ignores closing keywords in a code span that wraps onto the next line', () => {
+    const body = 'See `Closes\n#12` in the docs. Closes #105';
+    expect(findLinkedIssues(pr(body), REPO)).toEqual([105]);
+  });
+
+  it('reads closing keywords after an unmatched backtick', () => {
+    expect(findLinkedIssues(pr('A stray ` backtick.\n\nCloses #105'), REPO)).toEqual([105]);
+  });
+
+  it('reads closing keywords between code spans', () => {
+    expect(findLinkedIssues(pr('`a` Closes #105 `b`'), REPO)).toEqual([105]);
+  });
+
   it('finds the issue in a <type>/<number>-<slug> branch name', () => {
     expect(findLinkedIssues(pr('', 'feat/105-lock-until-pr-closed'), REPO)).toEqual([105]);
   });
