@@ -138,6 +138,8 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 | `CLAUDE.md`                             | The Project section: what the project is, its owner, and its board link                                   |
 | `LICENSE`                               | The copyright holder and year                                                                             |
 | `.github/pull_request_template.md`      | The absolute link to the Definition of Done                                                               |
+| `.github/ISSUE_TEMPLATE/task.yml`       | The absolute link to the README in the `Done when` description                                            |
+| `.github/ISSUE_TEMPLATE/story.yml`      | The absolute link to the README in the `Acceptance criteria` description                                  |
 | `scripts/pr-title/conventionalTitle.ts` | `RULES_URL`, the absolute link to the commit rules                                                        |
 | `scripts/setup-labels.ps1`              | The default `-Repo`                                                                                       |
 | `docs/REPO_SETTINGS.md`                 | The example GitHub App name                                                                               |
