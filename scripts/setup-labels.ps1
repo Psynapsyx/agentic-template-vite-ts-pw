@@ -32,7 +32,11 @@ $labels = @(
     @{ Name = "area:docs";          Color = "BFD4F2"; Description = "Documentation" },
 
     # Workflow
-    @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Meets the Definition of Ready; an agent can pick it up" },
+    # agent-ready is the owner's approval for an agent to work an issue; only
+    # the owner adds it (see docs/AUTODEV.md). agent-created only shows where
+    # an issue came from.
+    @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Approved by the owner for an agent to work on" },
+    @{ Name = "agent-created";      Color = "C5DEF5"; Description = "Opened by an agent" },
     @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for the owner" }
 )
 

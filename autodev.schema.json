@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "autodev.schema.json",
+  "title": "Autodev options",
+  "description": "On/off switches for how much agents and automation do without the owner. true always means \"more automatic\". See docs/AUTODEV.md. Each property must match its row in scripts/autodev/options.ts.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

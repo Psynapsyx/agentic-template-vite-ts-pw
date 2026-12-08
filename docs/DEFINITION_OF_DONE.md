@@ -34,3 +34,4 @@ An issue is ready for an agent to pick up when:
 - [ ] Acceptance criteria or "Done when" items are written as checkboxes and are testable (an issue with no checkboxes gets a nudge comment)
 - [ ] It's small enough to finish in one PR (roughly a day of work or less)
 - [ ] It has a type label and a priority label
+- [ ] The owner has added the `agent-ready` label. Adding it is the owner's approval for an agent to work the issue: `/work-issue` won't start without it, and agents can't add it themselves (see [AUTODEV.md](AUTODEV.md#the-trust-gate))

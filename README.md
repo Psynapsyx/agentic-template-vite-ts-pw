@@ -122,7 +122,8 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 9. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
 10. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
 11. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
-12. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
+12. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
+13. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
 
 ### Placeholders
 

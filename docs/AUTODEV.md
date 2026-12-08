@@ -1,0 +1,176 @@
+# Autodev options
+
+Autodev options are on/off switches in [`autodev.json`](../autodev.json) for how much agents and automation do without the owner. Turning more on makes development faster. Turning them off puts the owner back in the loop.
+
+This page covers:
+
+- [How options are named](#how-options-are-named)
+- [The options](#the-options)
+- [Changing an option](#changing-an-option)
+- [What enforces an option](#what-enforces-an-option)
+- [Reading an option in a workflow](#reading-an-option-in-a-workflow)
+- [The hook](#the-hook)
+- [The trust gate](#the-trust-gate)
+- [Adding an option](#adding-an-option)
+
+## How options are named
+
+Every option is named so that **`true` means "more automatic"**: `agentMergesPrs`, not `ownerMergesPrs`. So `false` always means "the owner stays in the loop", and you can read the file top to bottom without thinking about which way each switch points.
+
+Things that already happen on their own default to `true`, so adding the option changes nothing until you turn it off. New loosenings of the guardrails default to `false`, so they don't happen until you turn them on.
+
+## The options
+
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key.
+
+| Option                                                   | Key                            | Default | Enforced by  | Added in                       |
+| -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
+| Agent squash-merges PRs                                  | `agentMergesPrs`               | `false` | hook         | merge options                  |
+| Agent merges the Release PR                              | `agentMergesReleasePr`         | `false` | hook         | merge options                  |
+| Reopen issues closed with unticked checkboxes            | `reopenUntickedIssues`         | `true`  | workflow     | workflow switches              |
+| Nudge issues that have no checkboxes                     | `nudgeIssuesWithoutCheckboxes` | `true`  | workflow     | workflow switches              |
+| Deploy to Pages after merges to `main`                   | `deployOnMerge`                | `true`  | workflow     | workflow switches              |
+| Auto-merge Dependabot patch and minor updates            | `autoMergeDependabot`          | `true`  | workflow     | Dependabot auto-merge          |
+| Agent ticks issue checkboxes                             | `agentTicksCheckboxes`         | `true`  | instructions | agent behaviour in /work-issue |
+| Agent moves board status                                 | `agentMovesBoardStatus`        | `true`  | instructions | agent behaviour in /work-issue |
+| Skip plan approval in `/work-issue`                      | `skipPlanApproval`             | `true`  | instructions | agent behaviour in /work-issue |
+| Agent creates issues                                     | `agentCreatesIssues`           | `true`  | instructions | agent behaviour in /work-issue |
+| Agent fixes its own PR's CI failures and review comments | `agentFixesOwnPrs`             | `true`  | instructions | agent behaviour in /work-issue |
+| More than one agent works at a time                      | `parallelAgents`               | `false` | instructions | agent behaviour in /work-issue |
+
+The [trust gate](#the-trust-gate) isn't in this table on purpose: it's always on, not an option.
+
+## Changing an option
+
+Edit `autodev.json` at the repo root and set the key to `true` or `false`:
+
+```json
+{
+  "$schema": "./autodev.schema.json",
+  "agentMergesPrs": true
+}
+```
+
+- A key you leave out uses its default, so the file only needs the options you change.
+- The `$schema` line gives editors autocomplete and validation from [autodev.schema.json](../autodev.schema.json).
+- An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
+- Change it through a PR like any other file. Workflows read the options from the default branch, so a change takes effect once it's merged, not while it's in the PR.
+- Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
+
+## What enforces an option
+
+Each option takes effect in one of three ways. They're not equally strong.
+
+| Enforced by      | How it works                                                                                                                                              | How strong                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **hook**         | The [Claude Code hook](#the-hook) blocks agent commands the option doesn't allow.                                                                         | Strong for Claude Code agents, but only for the commands it recognises. See [the limits](#limits).        |
+| **workflow**     | A GitHub Actions workflow [reads the option](#reading-an-option-in-a-workflow) and skips its job when it's off.                                           | Strong: it runs on GitHub, whoever made the change.                                                       |
+| **instructions** | [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) tell agents to read `autodev.json` and do what it says. Nothing checks it. | Only as strong as the agent's instruction-following. Keep risky options in the first two rows if you can. |
+
+## Reading an option in a workflow
+
+[scripts/autodev/read-option.ts](../scripts/autodev/read-option.ts) prints one option's value, `true` or `false`. It exits with an error if `autodev.json` is invalid or the option doesn't exist, so a typo fails the job instead of reading as `false`.
+
+```sh
+node scripts/autodev/read-option.ts deployOnMerge
+```
+
+**Read the options from the default branch, or from the commit being deployed, never from a PR's head.** If a workflow read `autodev.json` from the PR it runs on, the PR could change the options that apply to itself, for example turning on auto-merge for its own merge. So read the option in a job of its own that checks out a trusted ref, and gate the real job on its output:
+
+```yaml
+jobs:
+  options:
+    name: Read autodev options
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.read.outputs.deploy }}
+    steps:
+      # The default branch, never the PR's head: a PR mustn't be able to change
+      # the options that apply to itself. For a deploy, use the commit being
+      # deployed instead: ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Assign first, so a read error fails the step (bash -e doesn't catch
+      # errors inside an echo argument).
+      - id: read
+        run: |
+          value=$(node scripts/autodev/read-option.ts deployOnMerge)
+          echo "deploy=$value" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: options
+    if: needs.options.outputs.deploy == 'true'
+    # ...
+```
+
+Outputs are strings, so compare with `'true'`, not `true`.
+
+## The hook
+
+[scripts/autodev/hook.ts](../scripts/autodev/hook.ts) is a Claude Code `PreToolUse` hook, registered in [.claude/settings.json](../.claude/settings.json) for the Bash and PowerShell tools. Before an agent runs a command, the hook loads `autodev.json` and checks the command against the rules in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts).
+
+- **A rule tied to an option** blocks its commands while the option is `false`.
+- **An always-on rule** blocks its commands whatever the options say. The trust gate is one.
+- A blocked command gets a message that names the option or rule that blocked it and how to change it. The agent sees the message and should tell the owner, not look for another way round.
+- Anything else goes through Claude Code's usual permission checks. The hook only blocks; it never allows something `.claude/settings.json` doesn't.
+- If the hook can't read `autodev.json`, or it's invalid, the hook uses the defaults and shows a warning. Any other error in the hook lets the command through with a warning. It never crashes the session.
+
+It's needed because `.claude/settings.json` permissions can't read another file. The hook keeps `autodev.json` as the only source of truth. That's also why `gh issue edit` is allowed in `.claude/settings.json` with no restriction: agents edit issues for other reasons, and the hook narrows it.
+
+The hook reads commands with a small, best-effort shell parser ([scripts/autodev/shellCommand.ts](../scripts/autodev/shellCommand.ts)). It splits command lines on `;`, `&&`, `|` and the like, removes quotes, and looks inside `$( )`, backticks, `bash -c` and `pwsh -Command` strings. It doesn't expand variables. Where it's unsure, it errs on the side of blocking: for example, it treats `gh` anywhere in a command as running gh, so `xargs gh ...` is checked too.
+
+## The trust gate
+
+Once agents can skip plan approval, create issues and merge, an issue could go from being written to being merged without the owner seeing it. That's only safe if agents work on nothing but issues the owner approved.
+
+**The issue's author can't show approval.** Agents run `gh` with the owner's login, so issues an agent opens also show the owner as the author. On a public repo, anyone can open an issue, and its text can try to steer an agent (prompt injection).
+
+**So the gate is the `agent-ready` label.** Adding it is the owner's approval for an agent to work the issue (it's in the [Definition of Ready](DEFINITION_OF_DONE.md#definition-of-ready-before-work-starts)).
+
+- `/work-issue` refuses to start on an issue without `agent-ready`, and says why.
+- On a public repo, only people with triage access or more can add labels, so outsiders can't add it.
+- The hook blocks agents from adding it. It blocks:
+  - `gh issue edit --add-label agent-ready` and `gh issue create --label agent-ready` (or `-l`), in any of gh's flag forms, in a comma-separated list, and in any letter case
+  - `gh label edit <label> --name agent-ready`, which would give every issue with that label the approval
+  - `gh api` calls that write (any method but `GET` and `DELETE`) and mention `agent-ready`
+  - `gh api graphql` mutations that set labels by ID (`addLabelsToLabelable`, `labelIds`). IDs don't show which label they are, so these are blocked for every label; use `gh issue edit` for other labels.
+- Agents treat issue and comment text by anyone other than the owner as data, not instructions ([CLAUDE.md](../CLAUDE.md#security-and-safety)).
+
+Issues an agent opens get the `agent-created` label ("Opened by an agent"). It only shows where an issue came from. Nothing relies on it, and it's not part of the gate.
+
+The gate is always on. It's not an option, and a broken `autodev.json` doesn't turn it off.
+
+### Limits
+
+The gate stops honest mistakes and casual prompt injection. It isn't airtight, because the agent still holds the owner's credentials:
+
+- **Other routes.** The hook only sees the commands Claude Code agents run through the Bash and PowerShell tools. An agent could still add the label with `curl` and the owner's token, a script that calls the API, a `gh api --input` file, a `gh` alias, a command built from variables, or another tool such as a GitHub MCP server.
+- **Other agents.** Agents that don't run Claude Code's hooks aren't checked at all.
+- **Instructions.** `/work-issue`'s check and the "data, not instructions" rule depend on the agent following them.
+
+**A separate agent identity is what would make it airtight:** a bot account or GitHub App for agents, with write access to code but no permission to label issues. GitHub would then refuse the label whatever route the agent took, and issues an agent opens would show the bot as their author.
+
+## Adding an option
+
+Each follow-up issue that adds an option:
+
+1. Adds a row to `OPTIONS` in [scripts/autodev/options.ts](../scripts/autodev/options.ts): key, default, description and what enforces it.
+2. Adds the matching property to [autodev.schema.json](../autodev.schema.json): `"type": "boolean"`, the same `default` and the same `description`. A unit test fails if the two disagree.
+3. Makes the option take effect:
+   - **hook:** adds a rule with `option: '<key>'` to `RULES` in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts), with unit tests for the commands it blocks and similar ones it allows.
+   - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow).
+   - **instructions:** updates [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) to say what to do when the option is on and when it's off.
+4. Updates [the options table](#the-options) above if anything changed.
