@@ -9,7 +9,10 @@ import configText from '../../autodev.json?raw';
 import claudeMd from '../../CLAUDE.md?raw';
 import autodevDoc from '../../docs/AUTODEV.md?raw';
 import workIssue from '../../.claude/commands/work-issue.md?raw';
+import definitionOfDone from '../../docs/DEFINITION_OF_DONE.md?raw';
 import prTemplate from '../../.github/pull_request_template.md?raw';
+import bugTemplate from '../../.github/ISSUE_TEMPLATE/bug.yml?raw';
+import spikeTemplate from '../../.github/ISSUE_TEMPLATE/spike.yml?raw';
 import setupLabels from '../setup-labels.ps1?raw';
 import { OPTIONS } from './options.ts';
 
@@ -73,7 +76,7 @@ describe('PR template', () => {
 
 describe('the agent-working lock lasts until the PR closes (#105)', () => {
   it('/work-issue keeps the lock after opening the PR', () => {
-    const openThePr = workIssue.slice(workIssue.indexOf('## 8. Open the PR'));
+    const openThePr = section(workIssue, '8. Open the PR');
     expect(openThePr).toContain("Keep the lock: don't remove `agent-working`");
     expect(openThePr).not.toContain('Release the lock');
   });
@@ -100,5 +103,114 @@ describe('the agent-working lock lasts until the PR closes (#105)', () => {
     ['/work-issue', workIssue],
   ])('%s names the workflow that removes the lock', (_name, text) => {
     expect(text).toContain('agent-lock');
+  });
+});
+
+// The text of a "## " section, up to the next "## " heading.
+function section(text: string, heading: string): string {
+  const start = text.indexOf(`\n## ${heading}\n`);
+  if (start === -1) return '';
+  const end = text.indexOf('\n## ', start + 1);
+  return text.slice(start, end === -1 ? undefined : end);
+}
+
+describe('bug and spike steps in /work-issue (#108)', () => {
+  const bugs = section(workIssue, 'Bugs');
+  const spikes = section(workIssue, 'Spikes');
+
+  it.each([
+    ['Bugs', 'type:bug', bugTemplate],
+    ['Spikes', 'type:spike', spikeTemplate],
+  ])('has a "%s" section for the %s label the issue template adds', (heading, label, template) => {
+    expect(section(workIssue, heading)).toContain(`\`${label}\``);
+    expect(template).toContain(`labels: ['${label}']`);
+  });
+
+  it('sends bugs and spikes to their sections before planning', () => {
+    const plan = section(workIssue, '5. Plan');
+    expect(plan).toContain('"Bugs" below');
+    expect(plan).toContain('"Spikes" below');
+  });
+
+  it('checks the bug report sections the template has, and stops if one is missing', () => {
+    for (const field of ['Steps to reproduce', 'Expected result']) {
+      expect(bugTemplate).toContain(`label: ${field}`);
+      expect(bugs).toContain(`"${field}"`);
+    }
+    const check = bugs.slice(bugs.indexOf('### Check the report'), bugs.indexOf('### Reproduce'));
+    expect(check).toContain('blocking question');
+    expect(check).toContain('`needs-human`');
+    expect(check).toContain('release the lock and stop');
+  });
+
+  it('reproduces a bug on main before fixing it, and stops if it cannot', () => {
+    const reproduce = bugs.slice(
+      bugs.indexOf('### Reproduce it on `main`'),
+      bugs.indexOf('### Show'),
+    );
+    expect(reproduce).toContain("If you can't reproduce it, stop without changing code");
+    expect(reproduce).toContain('blocking question');
+    expect(reproduce).toContain('release the lock and stop');
+  });
+
+  it('pushes the failing test in its own commit and quotes the failure in the PR', () => {
+    const show = bugs.slice(bugs.indexOf('### Show the failing test'));
+    expect(show).toContain('Commit that test on its own, before any fix');
+    expect(show).toContain('Wait for the check to fail');
+    expect(show).toContain('"How it was tested"');
+    expect(prTemplate).toContain('## How it was tested');
+  });
+
+  it("ticks the bug template's test box only with the failing-test evidence", () => {
+    const box = 'A test reproduces the bug and now passes';
+    expect(bugTemplate).toContain(`- [ ] ${box}`);
+    expect(bugs).toContain(`"${box}" box only with that evidence`);
+  });
+
+  it('posts spike findings and a recommendation, and files follow-ups without agent-ready', () => {
+    expect(spikes).toContain('**Post the findings** as a comment on the issue');
+    expect(spikes).toContain('a recommendation');
+    expect(spikes).toContain('`agentCreatesIssues`');
+    expect(spikes).toContain('Never add `agent-ready`');
+  });
+
+  it('keeps a spike to the time box the template asks for', () => {
+    expect(spikeTemplate).toContain('label: Time box');
+    expect(spikes).toContain('"Time box"');
+    expect(spikes).toContain('**Keep to the time box.**');
+  });
+
+  it('opens a spike PR only for something worth keeping, and otherwise hands back to the owner', () => {
+    expect(spikes).toContain('**Open a PR only for something worth keeping**');
+    expect(spikes).toContain('`spike/<number>-<slug>`');
+    const noPr = spikes.slice(spikes.indexOf('**With nothing to keep, open no PR.**'));
+    expect(noPr).toContain('Release the lock yourself');
+    expect(noPr).toContain('add `needs-human`');
+    expect(noPr).toContain('leave the issue open');
+  });
+
+  it('lists the spike with no PR among the times the agent releases the lock itself', () => {
+    const release = workIssue.slice(workIssue.indexOf('**Release the lock yourself'));
+    expect(release.slice(0, release.indexOf('\n'))).toContain('"Spikes"');
+  });
+
+  it.each([
+    ['CLAUDE.md', claudeMd],
+    ['docs/DEFINITION_OF_DONE.md', definitionOfDone],
+  ])('%s says to push the failing test before the fix', (_name, text) => {
+    expect(text).toMatch(/on its own|in its own commit/);
+    expect(text).toContain('"How it was tested"');
+  });
+
+  it.each([
+    ['CLAUDE.md', claudeMd],
+    ['docs/DEFINITION_OF_DONE.md', definitionOfDone],
+  ])('%s describes spikes as findings, not a merged change', (_name, text) => {
+    expect(text).toContain('findings, not a merged change');
+    expect(text).toContain('`agentCreatesIssues`');
+  });
+
+  it('CLAUDE.md points to the bug and spike steps in /work-issue', () => {
+    expect(claudeMd).toContain('"Bugs" and "Spikes" in `.claude/commands/work-issue.md`');
   });
 });

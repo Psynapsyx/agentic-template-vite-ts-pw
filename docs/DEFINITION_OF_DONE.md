@@ -13,7 +13,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 
 - [ ] New or changed logic is covered by unit tests
 - [ ] Each user-facing acceptance criterion has an end-to-end test
-- [ ] Bug fixes include a test that failed before the fix
+- [ ] Bug fixes include a test that failed before the fix: pushed in its own commit before the fix, so CI showed it failing, with the failure quoted in the PR's "How it was tested" section
 - [ ] Lint, unit and end-to-end tests all pass locally and in CI
 
 ## Review
@@ -26,9 +26,17 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 
 - [ ] README or other docs updated if behaviour, setup or commands changed
 
+## Spikes
+
+A spike's output is findings, not a merged change, so the lists above apply only to a PR it opens for something worth keeping. A spike is done when:
+
+- [ ] Findings and a recommendation are posted as a comment on the issue, within the issue's time box (or, if the time box ran out, what was found and what's still open)
+- [ ] Follow-up issues are filed, or drafted for the owner, as `agentCreatesIssues` in [autodev.json](../autodev.json) says, none with `agent-ready`
+- [ ] The owner has accepted the recommendation and closed the issue
+
 ## Definition of Ready (before work starts)
 
-An issue is ready for an agent to pick up when:
+An issue is ready for an agent to pick up when the items below are true. A bug also needs filled-in "Steps to reproduce" and "Expected result" sections: without them `/work-issue` stops and asks.
 
 - [ ] The goal is clear (user story or task description)
 - [ ] Acceptance criteria or "Done when" items are written as checkboxes and are testable (an issue with no checkboxes gets a nudge comment)
