@@ -12,15 +12,37 @@
 // It never crashes the session: if it can't read the config it uses the
 // defaults and says so, and any other error lets the command through with a
 // warning. The always-on rules (the agent-ready trust gate) don't depend on
-// the config, so a broken config can't turn them off.
+// the config, so a broken config can't turn them off. A merge it can't check,
+// because gh fails, is blocked, not let through.
 //
 // Like git-commit.ts, this entry point uses Node built-ins, so tsconfig.json
 // leaves it out of `tsc` (the project has no @types/node). Its logic lives in
 // the type-checked, unit-tested modules it imports.
 
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { CONFIG_FILE, defaultConfig, parseConfig } from './config.ts';
-import { evaluate } from './rules.ts';
+import { evaluate, RULES } from './rules.ts';
+
+// The limit on each gh call the merge rules make. Three or more calls must
+// fit in the hook's timeout in .claude/settings.json: a hook that times out
+// lets the command through, while a gh call that times out blocks the merge.
+const GH_TIMEOUT_MS = 8000;
+
+/**
+ * Runs gh in the folder the agent's command runs in, so a merge that names
+ * no PR looks up that folder's branch. Throws if gh fails.
+ */
+function ghRunner(cwd) {
+  return (args) =>
+    execFileSync('gh', args, {
+      cwd,
+      encoding: 'utf8',
+      timeout: GH_TIMEOUT_MS,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+}
 
 const configUrl = new URL(`../../${CONFIG_FILE}`, import.meta.url);
 
@@ -53,7 +75,8 @@ async function main() {
   if (typeof command !== 'string') return {};
 
   const { config, warning } = await loadConfig();
-  const decision = evaluate(command, config);
+  const cwd = typeof event.cwd === 'string' ? event.cwd : process.cwd();
+  const decision = evaluate(command, config, RULES, ghRunner(cwd));
   const output = {};
 
   if (warning !== null) {

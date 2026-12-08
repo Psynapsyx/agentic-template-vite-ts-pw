@@ -3,15 +3,18 @@
 //
 // A rule is either tied to an autodev option, and applies only while that
 // option is false, or always on. The trust gate (only the owner adds the
-// agent-ready label) is always on. See docs/AUTODEV.md.
+// agent-ready label) is always on. Merges are checked separately, by
+// merge.ts, because the decision depends on the PR as well as the command.
+// See docs/AUTODEV.md.
 //
 // This module must stay free of Node APIs and dependencies.
 
 import type { AutodevConfig } from './config.ts';
-import { programName, simpleCommands } from './shellCommand.ts';
+import { AGENT_READY_LABEL, apiMethod, flagValues, ghArgs } from './ghCommand.ts';
+import { decideMerge, parseMergeCommand, type GhRunner } from './merge.ts';
+import { simpleCommands } from './shellCommand.ts';
 
-/** The label that is the owner's approval for an agent to work an issue. */
-export const AGENT_READY_LABEL = 'agent-ready';
+export { AGENT_READY_LABEL, ghArgs };
 
 export interface Rule {
   /** A short name, shown in the block message. */
@@ -42,19 +45,33 @@ export const RULES: readonly Rule[] = [
   },
 ];
 
+/** Used when no way to run gh is given: every PR lookup fails. */
+const NO_GH: GhRunner = () => {
+  throw new Error('no gh runner was given');
+};
+
 /**
  * Decides whether a command line may run: blocked if any simple command in
- * it matches a rule that applies under this config.
+ * it matches a rule that applies under this config, or is a merge the merge
+ * options don't allow. `runGh` looks up the PR a merge names; without it, a
+ * merge that needs a lookup is blocked.
  */
 export function evaluate(
   commandLine: string,
   config: AutodevConfig,
   rules: readonly Rule[] = RULES,
+  runGh: GhRunner = NO_GH,
 ): Decision {
   const active = rules.filter((rule) => rule.option === undefined || config[rule.option] !== true);
   for (const words of simpleCommands(commandLine)) {
     const rule = active.find((candidate) => candidate.matches(words));
     if (rule !== undefined) return { action: 'block', ruleId: rule.id, reason: blockReason(rule) };
+
+    const merge = parseMergeCommand(words);
+    if (merge !== null) {
+      const decision = decideMerge(merge, config, runGh);
+      if (decision.action === 'block') return decision;
+    }
   }
   return { action: 'allow' };
 }
@@ -71,12 +88,6 @@ export function blockReason(rule: Rule): string {
     `Blocked by the autodev option "${rule.option}", which is false. ${rule.why} ` +
     `To allow this, the owner can set "${rule.option}": true in autodev.json. See docs/AUTODEV.md.`
   );
-}
-
-/** The arguments after `gh` in a command, or null if it doesn't run gh. */
-export function ghArgs(words: readonly string[]): readonly string[] | null {
-  const index = words.findIndex((word) => programName(word) === 'gh');
-  return index === -1 ? null : words.slice(index + 1);
 }
 
 /**
@@ -111,37 +122,6 @@ function apiSetsAgentReady(args: readonly string[]): boolean {
     return /addlabelstolabelable|labelids/.test(text) || text.includes(AGENT_READY_LABEL);
   }
   return text.includes(AGENT_READY_LABEL);
-}
-
-/** The HTTP method gh api will use: -X if given, else POST if it sends fields. */
-function apiMethod(args: readonly string[]): string {
-  const explicit = flagValues(args, ['--method', '-X'])[0];
-  if (explicit !== undefined) return explicit.toUpperCase();
-  const sendsFields = args.some((arg) =>
-    ['--field', '--raw-field', '--input', '-f', '-F'].some(
-      (flag) => arg === flag || arg.startsWith(flag.startsWith('--') ? `${flag}=` : flag),
-    ),
-  );
-  return sendsFields ? 'POST' : 'GET';
-}
-
-/**
- * Every value given to any of the flags, in the forms gh accepts:
- * `--flag value`, `--flag=value`, `-f value`, `-fvalue` and `-f=value`.
- */
-function flagValues(args: readonly string[], flags: readonly string[]): string[] {
-  const values: string[] = [];
-  args.forEach((arg, index) => {
-    for (const flag of flags) {
-      const next = args[index + 1];
-      if (arg === flag && next !== undefined) values.push(next);
-      else if (arg.startsWith(`${flag}=`)) values.push(arg.slice(flag.length + 1));
-      else if (!flag.startsWith('--') && arg.startsWith(flag) && arg.length > flag.length) {
-        values.push(arg.slice(flag.length));
-      }
-    }
-  });
-  return values;
 }
 
 /** Whether any comma-separated label in the values is agent-ready. */

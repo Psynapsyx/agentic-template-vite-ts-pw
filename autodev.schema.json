@@ -37,6 +37,16 @@
       "type": "boolean",
       "default": false,
       "description": "More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed."
+    },
+    "agentMergesPrs": {
+      "type": "boolean",
+      "default": false,
+      "description": "Agents may squash-merge a PR that is not a draft, has passed every required check and closes an agent-ready issue. When false, the hook blocks every merge and the owner merges."
+    },
+    "agentMergesReleasePr": {
+      "type": "boolean",
+      "default": false,
+      "description": "Agents may also merge release-please's Release PR, which publishes a version, a tag and a GitHub release. Applies only while agentMergesPrs is true. When false, the hook blocks merging the Release PR and the owner releases."
     }
   },
   "additionalProperties": false
