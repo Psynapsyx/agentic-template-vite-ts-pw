@@ -6,6 +6,7 @@ This page covers:
 
 - [How options are named](#how-options-are-named)
 - [The options](#the-options)
+- [Agent behaviour options](#agent-behaviour-options)
 - [Changing an option](#changing-an-option)
 - [What enforces an option](#what-enforces-an-option)
 - [Reading an option in a workflow](#reading-an-option-in-a-workflow)
@@ -21,7 +22,7 @@ Things that already happen on their own default to `true`, so adding the option 
 
 ## The options
 
-The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key.
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options) exist; the others are planned.
 
 | Option                                                   | Key                            | Default | Enforced by  | Added in                       |
 | -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
@@ -40,6 +41,46 @@ The options are added by follow-up issues, one group at a time. **An option exis
 
 The [trust gate](#the-trust-gate) isn't in this table on purpose: it's always on, not an option.
 
+## Agent behaviour options
+
+These six options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [CLAUDE.md](../CLAUDE.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
+
+Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
+
+| Option                  | Default | When it's `true`                                                                                             | When it's `false`                                                                                   |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `agentTicksCheckboxes`  | `true`  | Agents tick issue checkboxes they've verified, in any type of issue, and list how each was checked in the PR | Agents leave boxes alone, and list in the PR the items they believe are done, for the owner to tick |
+| `agentMovesBoardStatus` | `true`  | `/work-issue` moves the issue to "In progress" and "In review"                                               | The agent says which status moves the owner may want to make                                        |
+| `skipPlanApproval`      | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
+| `agentCreatesIssues`    | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
+| `agentFixesOwnPrs`      | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
+| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working`                              |
+
+The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
+
+- **Fixing a PR:** an agent never force-pushes, never changes a PR's scope to make a check pass, and never weakens or skips a test or check. It stops and asks after 3 failed attempts at the same check.
+- **Creating issues:** an agent never adds `agent-ready` to an issue it files, so the owner still decides whether it gets worked.
+
+### Open questions under `skipPlanApproval`
+
+Most issues are clear enough to implement. When one isn't, the agent sorts each question before starting:
+
+- **Blocking:** the answer changes the design, an acceptance criterion or the user-facing behaviour. The agent posts its questions as an issue comment, adds `needs-human`, and stops without opening a PR.
+- **Non-blocking:** the answer affects details such as naming, wording or one edge case. The agent implements with its best assumption and opens the PR **as a draft**, with an "Open questions" section and the `needs-human` label.
+
+**Marking a draft ready:** only once every open question is answered and the code follows the answers. The answers are recorded under their questions in the PR, `needs-human` is removed, and the PR is marked ready. GitHub won't merge a draft until then, including through `agentMergesPrs`.
+
+### The `agent-working` lock
+
+The `agent-working` label ("An agent is working on this right now") marks an issue an agent is working on right now. `/work-issue` adds it when it starts and removes it whenever it stops: after opening the PR, after posting blocking questions, or on giving up.
+
+The "In progress" board column can't be the lock. Issues stay there legitimately while they wait on a follow-up issue, which would stop that follow-up from ever starting.
+
+- **`parallelAgents` is `false`:** `/work-issue` refuses to start while another issue has `agent-working`, and names that issue. An issue in "In progress" without the label never blocks.
+- **`parallelAgents` is `true`:** each agent works in its own git worktree. It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push.
+- **Either way:** an agent never starts on an issue that already has `agent-working`.
+- **Stale locks:** a lock whose issue hasn't changed for 24 hours, and whose branch has had no commits in that time, is flagged to the owner. An agent never removes another issue's lock itself; the owner removes it.
+
 ## Changing an option
 
 Edit `autodev.json` at the repo root and set the key to `true` or `false`:
@@ -51,7 +92,7 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 }
 ```
 
-- A key you leave out uses its default, so the file only needs the options you change.
+- The file lists every option that exists, set to its default, so you can see them all in one place. A key you leave out uses its default.
 - The `$schema` line gives editors autocomplete and validation from [autodev.schema.json](../autodev.schema.json).
 - An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
 - Change it through a PR like any other file. Workflows read the options from the default branch, so a change takes effect once it's merged, not while it's in the PR.
