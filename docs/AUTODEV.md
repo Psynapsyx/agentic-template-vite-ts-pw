@@ -54,7 +54,7 @@ Only `agent-ready` issues can be worked at all, so skipping plan approval or let
 | `skipPlanApproval`      | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
 | `agentCreatesIssues`    | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
 | `agentFixesOwnPrs`      | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
-| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working`                              |
+| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
 
 The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
 
@@ -73,14 +73,18 @@ Most issues are clear enough to implement. When one isn't, the agent sorts each 
 
 ### The `agent-working` lock
 
-The `agent-working` label ("An agent is working on this right now") marks an issue an agent is working on right now. `/work-issue` adds it when it starts and removes it whenever it stops: after opening the PR, after posting blocking questions, or on giving up.
+The `agent-working` label ("An agent has this issue") marks an issue an agent has taken: one it's working on, or whose PR is open. `/work-issue` adds it when it starts, and the lock lasts until the issue's PR is merged or closed, whatever `parallelAgents` says:
+
+- **After opening a PR,** `/work-issue` keeps the lock. The agent isn't around when the owner merges, so the [agent-lock workflow](../.github/workflows/agent-lock.yml) removes the label when the PR closes, merged or not. It unlocks the issues the PR's body closes ("Closes #12"), the issue in its branch name (`feat/12-search-box`) and the issue at the end of its title (`... (#12)`). Other mentions, like "Follow-up: #13", don't unlock anything. PRs from forks never unlock anything. The logic is in [scripts/agent-lock/](../scripts/agent-lock/).
+- **When an issue closes,** the same workflow removes its lock. So an issue the issue-checklist workflow reopens is already unlocked, and `/work-issue` can pick it up again as earlier work.
+- **When `/work-issue` stops without a PR,** it removes the lock itself: after posting blocking questions, after finding nothing left for an agent to do or only items for the owner, or on giving up.
 
 The "In progress" board column can't be the lock. Issues stay there legitimately while they wait on a follow-up issue, which would stop that follow-up from ever starting.
 
-- **`parallelAgents` is `false`:** `/work-issue` refuses to start while another issue has `agent-working`, and names that issue. An issue in "In progress" without the label never blocks.
-- **`parallelAgents` is `true`:** each agent works in its own git worktree. It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push.
+- **`parallelAgents` is `false`:** `/work-issue` refuses to start while another issue has `agent-working`, and names that issue. Because the lock lasts until the PR closes, no agent starts new work until the last PR has been merged or closed, so the next agent always branches from a `main` that has the previous PR's changes. An issue in "In progress" without the label never blocks.
+- **`parallelAgents` is `true`:** other issues aren't blocked. The lock only stops a second agent from starting on the same issue while its PR is open. Each agent works in its own git worktree. It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push.
 - **Either way:** an agent never starts on an issue that already has `agent-working`.
-- **Stale locks:** a lock whose issue hasn't changed for 24 hours, and whose branch has had no commits in that time, is flagged to the owner. An agent never removes another issue's lock itself; the owner removes it.
+- **Stale locks:** a lock whose issue hasn't changed for 24 hours, whose branch has had no commits in that time, and that has no open PR, is flagged to the owner. A PR waiting for review counts as activity. If the workflow fails to remove a lock, this check flags it once the PR is closed and 24 hours have passed. An agent never removes another issue's lock itself; the owner removes it.
 
 ## Changing an option
 
