@@ -5,5 +5,7 @@
   "skipPlanApproval": true,
   "agentCreatesIssues": true,
   "agentFixesOwnPrs": true,
-  "parallelAgents": false
+  "parallelAgents": false,
+  "agentMergesPrs": false,
+  "agentMergesReleasePr": false
 }

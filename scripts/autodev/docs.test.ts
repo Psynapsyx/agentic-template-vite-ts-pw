@@ -214,3 +214,48 @@ describe('bug and spike steps in /work-issue (#108)', () => {
     expect(claudeMd).toContain('"Bugs" and "Spikes" in `.claude/commands/work-issue.md`');
   });
 });
+
+describe('the merge options (#96)', () => {
+  const hookOptions = OPTIONS.filter((option) => option.enforcedBy === 'hook');
+
+  it('are the hook-enforced options, both off by default', () => {
+    expect(hookOptions.map((option) => [option.key, option.default])).toEqual([
+      ['agentMergesPrs', false],
+      ['agentMergesReleasePr', false],
+    ]);
+  });
+
+  it.each(hookOptions.map((option) => [option.key]))(
+    '%s has a rule in CLAUDE.md and is described under "Merge options"',
+    (key) => {
+      expect(claudeMd).toContain(`\`${key}\` is \`false\``);
+      expect(claudeMd).toContain(`\`${key}\` is \`true\``);
+      expect(section(autodevDoc, 'Merge options')).toContain(`\`${key}\``);
+    },
+  );
+
+  it('CLAUDE.md no longer bans merging outright, but still bans editing the Release PR', () => {
+    expect(claudeMd).not.toContain('never merge your own PR');
+    expect(claudeMd).toContain('Never edit or close the Release PR');
+  });
+
+  it('docs/AUTODEV.md says how the two options combine', () => {
+    const merge = section(autodevDoc, 'Merge options');
+    expect(merge).toContain('### How they combine');
+    expect(merge).toContain('`autorelease: pending`');
+    expect(merge).toContain('`release-please--`');
+  });
+
+  it('/work-issue merges its own PR when agentMergesPrs is true and nothing blocks it', () => {
+    const step = section(workIssue, '8. Open the PR');
+    const merging = step.slice(step.indexOf('### Merging your own PR'));
+    expect(step).toContain('as "Merging your own PR" below says');
+    expect(merging).toContain("- **`agentMergesPrs` is `false`:** don't merge.");
+    expect(merging).toContain('- **`agentMergesPrs` is `true`:** merge the PR yourself');
+    for (const blocker of ['required check', "isn't a draft", '`needs-human`', 'review']) {
+      expect(merging).toContain(blocker);
+    }
+    expect(merging).toContain("If anything is blocking it, don't merge");
+    expect(claudeMd).toContain('`/work-issue` merges its own PR once nothing is blocking it');
+  });
+});

@@ -77,4 +77,19 @@ export const OPTIONS: readonly OptionDefinition[] = [
       'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed.',
     enforcedBy: 'instructions',
   },
+  // Merge options (#96). The hook enforces them: see merge.ts.
+  {
+    key: 'agentMergesPrs',
+    default: false,
+    description:
+      'Agents may squash-merge a PR that is not a draft, has passed every required check and closes an agent-ready issue. When false, the hook blocks every merge and the owner merges.',
+    enforcedBy: 'hook',
+  },
+  {
+    key: 'agentMergesReleasePr',
+    default: false,
+    description:
+      "Agents may also merge release-please's Release PR, which publishes a version, a tag and a GitHub release. Applies only while agentMergesPrs is true. When false, the hook blocks merging the Release PR and the owner releases.",
+    enforcedBy: 'hook',
+  },
 ];

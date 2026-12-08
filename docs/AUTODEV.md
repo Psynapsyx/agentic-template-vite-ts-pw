@@ -7,6 +7,7 @@ This page covers:
 - [How options are named](#how-options-are-named)
 - [The options](#the-options)
 - [Agent behaviour options](#agent-behaviour-options)
+- [Merge options](#merge-options)
 - [Changing an option](#changing-an-option)
 - [What enforces an option](#what-enforces-an-option)
 - [Reading an option in a workflow](#reading-an-option-in-a-workflow)
@@ -22,7 +23,7 @@ Things that already happen on their own default to `true`, so adding the option 
 
 ## The options
 
-The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options) exist; the others are planned.
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options) and the [merge options](#merge-options) exist; the others are planned.
 
 | Option                                                   | Key                            | Default | Enforced by  | Added in                       |
 | -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
@@ -85,6 +86,46 @@ The "In progress" board column can't be the lock. Issues stay there legitimately
 - **`parallelAgents` is `true`:** other issues aren't blocked. The lock only stops a second agent from starting on the same issue while its PR is open. Each agent works in its own git worktree. It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push.
 - **Either way:** an agent never starts on an issue that already has `agent-working`.
 - **Stale locks:** a lock whose issue hasn't changed for 24 hours, whose branch has had no commits in that time, and that has no open PR, is flagged to the owner. A PR waiting for review counts as activity. If the workflow fails to remove a lock, this check flags it once the PR is closed and 24 hours have passed. An agent never removes another issue's lock itself; the owner removes it.
+
+## Merge options
+
+These two options decide whether agents may merge. **The [hook](#the-hook) enforces both**, for `gh pr merge` and for `gh api` calls to a PR's merge endpoint (`repos/OWNER/REPO/pulls/N/merge`). Both default to `false`.
+
+They're needed because GitHub doesn't stop an agent merging. The [ruleset](REPO_SETTINGS.md) requires passing checks, not a review (the owner can't approve their own PR), and agents use the owner's `gh` login. Without these options, only an instruction in [CLAUDE.md](../CLAUDE.md) held agents back.
+
+- **`agentMergesPrs`:** whether an agent may squash-merge a PR.
+- **`agentMergesReleasePr`:** whether an agent may also merge release-please's Release PR. Merging it publishes a version, a tag and a GitHub release, a bigger step than merging a normal PR, so it has its own switch.
+
+### How they combine
+
+| `agentMergesPrs` | `agentMergesReleasePr` | A normal PR                     | The Release PR                  |
+| ---------------- | ---------------------- | ------------------------------- | ------------------------------- |
+| `false`          | `false`                | Blocked: the owner merges       | Blocked: the owner releases     |
+| `false`          | `true`                 | Blocked: the owner merges       | Blocked: needs both options     |
+| `true`           | `false`                | Allowed, if the conditions hold | Blocked: the owner releases     |
+| `true`           | `true`                 | Allowed, if the conditions hold | Allowed, if the conditions hold |
+
+`agentMergesReleasePr` only adds to `agentMergesPrs`: on its own it allows nothing.
+
+### The conditions
+
+With `agentMergesPrs` on, the hook looks the PR up with `gh` before letting a merge run, and allows it only if:
+
+- it's a squash merge: `gh pr merge --squash` (or `-s`), or `-f merge_method=squash` with `gh api`
+- it doesn't use `--admin`, which bypasses the branch rules, or `--auto`, which merges later without the hook checking the PR again
+- the PR isn't a draft. A draft has open questions for the owner (see [Open questions under `skipPlanApproval`](#open-questions-under-skipplanapproval)).
+- every required check has passed (`gh pr checks --required`). A check that's still running, failed, was cancelled or skipped doesn't count, and nor does a PR with no required checks reported.
+- for a normal PR: it closes an issue with the `agent-ready` label, with `Closes #N` or another of GitHub's closing keywords. So an agent can only merge work the owner approved ([the trust gate](#the-trust-gate)).
+
+The Release PR closes no issue, so the last condition doesn't apply to it. The hook recognises it by its `autorelease: pending` label or its `release-please--` head branch, after looking up the PR the merge command names. A command that names no PR merges the current branch's PR, so the hook looks that one up.
+
+If the hook can't look the PR up (`gh` fails or times out), it blocks the merge. A block message lists every condition that isn't met. GraphQL merge mutations (`mergePullRequest`, `enablePullRequestAutoMerge`, `enqueuePullRequest`) and `gh api --input` are always blocked, because they name the PR or the merge method in a way the hook can't check; use `gh pr merge`.
+
+**With `agentMergesPrs` on, `/work-issue` merges its own PR** once nothing is blocking it: the conditions above hold, neither the PR nor the issue has `needs-human`, and no review requests changes or has a comment left unanswered. If something is blocking it, the agent leaves the PR open and tells the owner what. It never merges the Release PR itself: `agentMergesReleasePr` only lets an agent merge it when asked to. The `/ship` and `/steward` skills tell Claude never to merge, whatever these options say, and the hook doesn't change that. The rule against editing or closing the Release PR, in [CLAUDE.md](../CLAUDE.md), holds whatever the options say.
+
+The hook's [limits](#limits) apply here too: an agent could still merge through `curl`, a script or another tool, and agents that don't run Claude Code's hooks aren't checked. The hook checks the PR just before the command runs, so a push in the second between the check and the merge isn't caught. A separate agent identity without merge rights would close these gaps, as it would for the trust gate.
+
+The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
 ## Changing an option
 
@@ -170,6 +211,7 @@ Outputs are strings, so compare with `'true'`, not `true`.
 
 - **A rule tied to an option** blocks its commands while the option is `false`.
 - **An always-on rule** blocks its commands whatever the options say. The trust gate is one.
+- **A merge** is checked against the [merge options](#merge-options). With `agentMergesPrs` on, the hook also looks the PR up with `gh`, so it can check the PR's state as well as the command. That's why the hook's timeout in `.claude/settings.json` is 30 seconds: a hook that times out lets the command through, while a `gh` lookup that times out blocks the merge.
 - A blocked command gets a message that names the option or rule that blocked it and how to change it. The agent sees the message and should tell the owner, not look for another way round.
 - Anything else goes through Claude Code's usual permission checks. The hook only blocks; it never allows something `.claude/settings.json` doesn't.
 - If the hook can't read `autodev.json`, or it's invalid, the hook uses the defaults and shows a warning. Any other error in the hook lets the command through with a warning. It never crashes the session.

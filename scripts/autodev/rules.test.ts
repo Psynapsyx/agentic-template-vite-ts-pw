@@ -117,35 +117,36 @@ describe('the agent-ready trust gate', () => {
 });
 
 describe('evaluate with option rules', () => {
-  const mergeRule: Rule = {
-    id: 'merge',
-    option: 'agentMergesPrs',
-    why: 'The owner merges PRs.',
-    matches: (words) => ghArgs(words)?.slice(0, 2).join(' ') === 'pr merge',
+  // A made-up option and rule, to test how evaluate treats option rules.
+  const closeRule: Rule = {
+    id: 'close',
+    option: 'agentClosesPrs',
+    why: 'The owner closes PRs.',
+    matches: (words) => ghArgs(words)?.slice(0, 2).join(' ') === 'pr close',
   };
 
   it('blocks while the option is false, naming it and how to change it', () => {
-    expect(evaluate('gh pr merge 3 --squash', { agentMergesPrs: false }, [mergeRule])).toEqual({
+    expect(evaluate('gh pr close 3', { agentClosesPrs: false }, [closeRule])).toEqual({
       action: 'block',
-      ruleId: 'merge',
+      ruleId: 'close',
       reason:
-        'Blocked by the autodev option "agentMergesPrs", which is false. The owner merges PRs. ' +
-        'To allow this, the owner can set "agentMergesPrs": true in autodev.json. See docs/AUTODEV.md.',
+        'Blocked by the autodev option "agentClosesPrs", which is false. The owner closes PRs. ' +
+        'To allow this, the owner can set "agentClosesPrs": true in autodev.json. See docs/AUTODEV.md.',
     });
   });
 
   it('allows once the option is true', () => {
-    expect(evaluate('gh pr merge 3', { agentMergesPrs: true }, [mergeRule])).toEqual({
+    expect(evaluate('gh pr close 3', { agentClosesPrs: true }, [closeRule])).toEqual({
       action: 'allow',
     });
   });
 
   it('blocks when the config does not have the option at all', () => {
-    expect(evaluate('gh pr merge 3', {}, [mergeRule]).action).toBe('block');
+    expect(evaluate('gh pr close 3', {}, [closeRule]).action).toBe('block');
   });
 
   it('allows commands no rule matches', () => {
-    expect(evaluate('npm test', { agentMergesPrs: false }, [mergeRule])).toEqual({
+    expect(evaluate('npm test', { agentClosesPrs: false }, [closeRule])).toEqual({
       action: 'allow',
     });
   });
