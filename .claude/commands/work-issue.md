@@ -84,13 +84,26 @@ Then deal with the issue's checkboxes, as "Writing issues" in CLAUDE.md describe
 
 ## 8. Open the PR
 
-Commit, push and open a PR using the template, with every section filled in. Don't merge it unless `agentMergesPrs` is `true`, and then only as step 7 of "How work flows" in CLAUDE.md allows: with `--squash`, once the PR isn't a draft and its required checks have passed. The hook blocks any other merge.
+Commit, push and open a PR using the template, with every section filled in.
 
 Once the PR is open:
 
 1. If `agentMovesBoardStatus` is `true`, move the issue to "In review". If it's `false`, tell the owner they may want to.
 2. Keep the lock: don't remove `agent-working`. The agent-lock workflow removes it when the PR is merged or closed (see step 2).
 3. Follow up on the PR as "Fixing your own PR" in CLAUDE.md describes, depending on `agentFixesOwnPrs`. Start by watching its checks with `gh pr checks <PR number> --watch`.
+4. Merge it or leave it for the owner, as "Merging your own PR" below says.
+
+### Merging your own PR
+
+- **`agentMergesPrs` is `false`:** don't merge. Tell the owner the PR is ready for review.
+- **`agentMergesPrs` is `true`:** merge the PR yourself, with `gh pr merge <PR number> --squash`, once nothing is blocking it. Nothing is blocking it when:
+  - every required check has passed (`gh pr checks <PR number> --required`)
+  - it isn't a draft, so it has no unanswered open questions (step 6)
+  - neither the PR nor the issue has the `needs-human` label
+  - no review requests changes, and every review comment has been fixed or answered (`gh pr view <PR number> --json reviewDecision,reviews,comments`)
+  - it closes the issue you worked, which has `agent-ready`
+
+  If anything is blocking it, don't merge: tell the owner what's blocking it and leave the PR open. If the hook blocks the merge, don't try another way: report its message to the owner. Never use `--admin` or `--auto`, and never merge a PR you didn't open in this run, such as the Release PR.
 
 ## Bugs
 

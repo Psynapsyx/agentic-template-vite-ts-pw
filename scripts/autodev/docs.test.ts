@@ -246,9 +246,16 @@ describe('the merge options (#96)', () => {
     expect(merge).toContain('`release-please--`');
   });
 
-  it('/work-issue merges only as agentMergesPrs allows', () => {
-    expect(section(workIssue, '8. Open the PR')).toContain(
-      "Don't merge it unless `agentMergesPrs` is `true`",
-    );
+  it('/work-issue merges its own PR when agentMergesPrs is true and nothing blocks it', () => {
+    const step = section(workIssue, '8. Open the PR');
+    const merging = step.slice(step.indexOf('### Merging your own PR'));
+    expect(step).toContain('as "Merging your own PR" below says');
+    expect(merging).toContain("- **`agentMergesPrs` is `false`:** don't merge.");
+    expect(merging).toContain('- **`agentMergesPrs` is `true`:** merge the PR yourself');
+    for (const blocker of ['required check', "isn't a draft", '`needs-human`', 'review']) {
+      expect(merging).toContain(blocker);
+    }
+    expect(merging).toContain("If anything is blocking it, don't merge");
+    expect(claudeMd).toContain('`/work-issue` merges its own PR once nothing is blocking it');
   });
 });
