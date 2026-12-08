@@ -46,7 +46,7 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 `main` is protected by a repository ruleset (see [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md)). Direct pushes, force pushes and deleting `main` are all rejected, and a PR can only be squash-merged once the `Lint, test and build` and `Conventional Commit title` checks pass. If a push is rejected with `GH013: Repository rule violations`, push to your branch and open a PR. Never try to work around the rule. If you rename a required CI job, update the ruleset docs and JSON in the same PR.
 
 1. **Every change starts from a GitHub issue that has the `agent-ready` label.** The label is the owner's approval for an agent to work the issue. If there is no issue, create one or draft one for the owner, depending on `agentCreatesIssues` (see [Creating issues](#creating-issues)), then stop: an agent can't work an issue until the owner adds `agent-ready`. If the issue doesn't have `agent-ready`, stop and ask the owner to add it. Never add `agent-ready` yourself: a hook blocks it (see [docs/AUTODEV.md](docs/AUTODEV.md#the-trust-gate)).
-2. **Read the whole issue**, including acceptance criteria and comments. If anything is ambiguous, don't guess silently. A blocking question (one that changes the design, an acceptance criterion or user-facing behaviour) goes in an issue comment, with the `needs-human` label, and work stops. A non-blocking one (naming, wording, one edge case) can be implemented with your best assumption in a draft PR that lists it under "Open questions". Step 5 of `.claude/commands/work-issue.md` has examples.
+2. **Read the whole issue**, including acceptance criteria and comments. If anything is ambiguous, don't guess silently. A blocking question (one that changes the design, an acceptance criterion or user-facing behaviour) goes in an issue comment, with the `needs-human` label, and work stops. A non-blocking one (naming, wording, one edge case) can be implemented with your best assumption in a draft PR that lists it under "Open questions". Step 6 of `.claude/commands/work-issue.md` has examples.
 3. **Branch from `main`** using `<type>/<issue-number>-<short-slug>`:
    - `feat/12-search-box`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-storage-options`
 4. **Commit with Conventional Commits:** `feat: add search box (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
@@ -92,7 +92,11 @@ Depends on `agentTicksCheckboxes` in `autodev.json`. It applies to every issue t
 - **`true`:** tick a box only once you've verified it: a test covers it and passes, or you ran a command and saw the result. Edit only the boxes you verified: read the current body, change just those `- [ ]` to `- [x]`, and write it back with `gh issue edit <number> --body-file <file>`. In the PR's "Issue checkboxes" section, list each item you ticked with how it was checked: a test name, a command and its output, or a link.
 - **`false`:** leave every box alone. List the items you believe are done in the PR's "Issue checkboxes" section, for the owner to tick.
 
-Either way, never tick a box for something you only believe is done.
+Either way:
+
+- Never tick a box for something you only believe is done.
+- Never remove a checkbox, turn it into a plain bullet or move it to a comment to make an issue's checklist pass, including on an issue the issue-checklist workflow reopened. Dropping an item is the owner's decision: if you think one isn't needed, say so in an issue comment or the PR.
+- If an issue was worked before (closed, reopened, or with a merged PR), treat it as a follow-up and work only its unticked items. Step 4 of `.claude/commands/work-issue.md` says how.
 
 ## Fixing your own PR
 

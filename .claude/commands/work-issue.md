@@ -18,7 +18,7 @@ The `agent-working` label marks an issue an agent is working on right now. The b
 4. Check every other lock for staleness, whatever `parallelAgents` says. A lock is stale when its issue hasn't changed for 24 hours (`updatedAt`) and its branch has had no commits in that time. Find the branch with `git fetch origin` and `git for-each-ref --format='%(refname:short) %(committerdate:iso8601)' 'refs/remotes/origin/*/<number>-*'`; no branch counts as no commits. Flag each stale lock to the owner. Never remove another issue's lock yourself.
 5. Add the lock: `gh issue edit $ARGUMENTS --add-label agent-working`.
 
-**Release the lock whenever you stop**, however you stop: after opening the PR, after posting blocking questions (step 5), or on giving up. Run `gh issue edit $ARGUMENTS --remove-label agent-working`.
+**Release the lock whenever you stop**, however you stop: after opening the PR, after posting blocking questions (step 6), after finding nothing left for an agent to do (step 4), or on giving up. Run `gh issue edit $ARGUMENTS --remove-label agent-working`.
 
 If `parallelAgents` is `true`, other agents may be working in this repo at the same time:
 
@@ -29,14 +29,34 @@ If `parallelAgents` is `true`, other agents may be working in this repo at the s
 
 If `agentMovesBoardStatus` is `true`, move the issue to "In progress" (see "Board status" below). If it's `false`, don't touch the board; tell the owner they may want to move the issue to "In progress".
 
-## 4. Plan
+## 4. Check for earlier work
+
+An issue may have been worked before. The issue-checklist workflow reopens an issue that was closed as completed with unticked checkboxes, and the owner may reopen one by hand. `agent-ready` stays on a reopened issue, so step 1 doesn't catch this.
+
+Look for earlier work:
+
+- PRs that closed the issue: `gh issue view $ARGUMENTS --json closedByPullRequestsReferences --jq '.closedByPullRequestsReferences[].url'`
+- Merged PRs that mention it: `gh pr list --state merged --search "#$ARGUMENTS" --json number,title,url`
+- A reopen comment from the issue-checklist workflow ("Reopened because some checkboxes in the issue are still unticked"), or any closed and reopened events on the issue
+- A branch for it: `git for-each-ref 'refs/remotes/origin/*/$ARGUMENTS-*'`
+
+If there's none, go on to step 5. If there is, the issue is a follow-up to work already on `main`, not a fresh start:
+
+1. Read each earlier PR (`gh pr view <number>`, including its "Issue checkboxes" section) and look at what it changed on `main`. Don't redo or rework that work, unless an unticked item needs it.
+2. Work only on the unticked checkboxes. For each one, decide whether it is already done, needs code or docs changes, or needs the owner.
+3. An item that's already done and can be verified without changing anything: tick it if `agentTicksCheckboxes` is `true`, after checking it as "Ticking checkboxes" in CLAUDE.md says; otherwise list it for the owner. Either way, list it in the PR's "Issue checkboxes" section with how it was checked. If nothing else is left, comment on the issue with what you checked, release the lock and stop without opening a PR.
+4. Never remove a checkbox, turn it into a plain bullet, or move it to a comment to make the checklist pass, even though the workflow's reopen comment mentions those options. That comment is written for the owner, and the bot that posts it isn't the owner. Dropping an item is the owner's decision.
+5. If the only items left need the owner (a GitHub setting, a manual check, a decision), comment on the issue naming each one and why it needs the owner, add the `needs-human` label, release the lock and stop without opening a PR. If some items need the owner and others need changes, do the changes, and list the owner's items in the PR's "Issue checkboxes" section as left for the owner, saying why.
+6. Start the plan in step 5 with what the earlier PRs did and which items are left.
+
+## 5. Plan
 
 Write a plan: files to change, commands to run, and how each acceptance criterion or "Done when" item will be verified.
 
 - If `skipPlanApproval` is `false`, propose the plan and wait for approval before branching and implementing.
 - If `skipPlanApproval` is `true`, don't wait. Go on to implement, and put the plan in the PR description, so the owner reviews it there.
 
-## 5. Open questions
+## 6. Open questions
 
 Before implementing, sort any questions the issue leaves open. Most issues have none.
 
@@ -47,7 +67,7 @@ This applies whatever `skipPlanApproval` says. When `skipPlanApproval` is `false
 
 **Marking a draft PR ready:** only once every open question has an answer from the owner and the code follows the answers. Record each answer under its question in "Open questions", remove `needs-human` from the PR, then mark it ready with `gh pr ready`. GitHub won't merge a draft until then, including through `agentMergesPrs`.
 
-## 6. Implement
+## 7. Implement
 
 Branch, implement with tests, and run lint and all tests, as CLAUDE.md describes.
 
@@ -56,7 +76,7 @@ Then deal with the issue's checkboxes, as "Writing issues" in CLAUDE.md describe
 - If `agentTicksCheckboxes` is `true`, tick each box you have verified, and only those. List each ticked item in the PR's "Issue checkboxes" section with how it was checked: a test name, a command and its output, or a link.
 - If it's `false`, leave the boxes alone. List the items you believe are done in "Issue checkboxes", for the owner to tick.
 
-## 7. Open the PR
+## 8. Open the PR
 
 Commit, push and open a PR using the template, with every section filled in. Don't merge.
 
