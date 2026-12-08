@@ -31,6 +31,6 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 An issue is ready for an agent to pick up when:
 
 - [ ] The goal is clear (user story or task description)
-- [ ] Acceptance criteria or "Done when" items are written and testable
+- [ ] Acceptance criteria or "Done when" items are written as checkboxes and are testable (an issue with no checkboxes gets a nudge comment)
 - [ ] It's small enough to finish in one PR (roughly a day of work or less)
 - [ ] It has a type label and a priority label

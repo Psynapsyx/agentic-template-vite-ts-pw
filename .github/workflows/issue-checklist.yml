@@ -1,14 +1,20 @@
 name: Issue checklist
 
-# When an issue is closed as completed (for example by a merged PR that says
-# "Closes #N") while any checkbox in its body is still unticked, reopen it and
-# list the open items. Every checkbox counts, under any heading or none, except
-# ones in fenced code blocks or HTML comments. The project board's "Item
-# reopened" workflow then moves it from Done to In review.
+# Two checks on issue bodies. Every checkbox counts, under any heading or
+# none, except ones in fenced code blocks or HTML comments.
+#
+# - When an issue is closed as completed (for example by a merged PR that says
+#   "Closes #N") while any checkbox in its body is still unticked, reopen it and
+#   list the open items. The project board's "Item reopened" workflow then
+#   moves it from Done to In review.
+# - When an issue is opened, edited or closed as completed with no checkboxes
+#   at all, post one nudge comment asking for some, and keep it up to date.
+#   The nudge is deleted once the issue has a checkbox. It never reopens an
+#   issue.
 
 on:
   issues:
-    types: [closed]
+    types: [opened, edited, closed]
 
 permissions:
   contents: read
@@ -18,7 +24,7 @@ jobs:
   reopen-if-unticked:
     name: Reopen if checkboxes are unticked
     # "not planned" and "duplicate" closes are left alone on purpose.
-    if: github.event.issue.state_reason == 'completed'
+    if: github.event.action == 'closed' && github.event.issue.state_reason == 'completed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -52,3 +58,41 @@ jobs:
               issue_number: issue.number,
               body: formatReopenComment(unchecked),
             });
+
+  nudge-if-no-checkboxes:
+    name: Nudge if there are no checkboxes
+    if: github.event.action != 'closed' || github.event.issue.state_reason == 'completed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One run per issue at a time, so an edit straight after opening can't
+    # post a second nudge.
+    concurrency:
+      group: issue-checklist-nudge-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      # Editing a comment doesn't fire an "issues" event, so updating the
+      # nudge can't trigger this job again.
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { syncNudge } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/issue-checklist/checkboxNudge.ts`
+            );
+            const issue = context.payload.issue;
+            const target = { ...context.repo, issue_number: issue.number };
+
+            const result = await syncNudge(issue.body ?? '', {
+              list: () => github.paginate(github.rest.issues.listComments, target),
+              create: async (body) => {
+                await github.rest.issues.createComment({ ...target, body });
+              },
+              update: async (comment_id, body) => {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id, body });
+              },
+              remove: async (comment_id) => {
+                await github.rest.issues.deleteComment({ ...context.repo, comment_id });
+              },
+            });
+            core.info(`#${issue.number}: nudge ${result}.`);

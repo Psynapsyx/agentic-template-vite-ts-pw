@@ -63,6 +63,7 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 - Use the matching issue template's sections.
 - **A checkbox means "required".** When an issue is closed as completed with any unticked checkbox in its body, under any heading, the issue-checklist workflow reopens it.
 - Use plain bullets for anything optional, or put optional checkboxes in a comment on the issue (comments aren't checked).
+- **Every issue needs at least one checkbox**, usually under `Done when` or `Acceptance criteria`. If it has none, the workflow posts a nudge comment, which it deletes once a checkbox is added.
 
 ## Testing
 

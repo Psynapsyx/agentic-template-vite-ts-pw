@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findUncheckedCriteria, formatReopenComment } from './uncheckedCriteria.ts';
+import {
+  findCheckboxes,
+  findUncheckedCriteria,
+  formatReopenComment,
+  hasCheckboxes,
+} from './uncheckedCriteria.ts';
 
 describe('findUncheckedCriteria', () => {
   it('finds unticked checkboxes under a bold label, as in #60 when it was closed', () => {
@@ -122,6 +127,42 @@ describe('findUncheckedCriteria', () => {
 
   it('returns nothing for an empty body', () => {
     expect(findUncheckedCriteria('')).toEqual([]);
+  });
+});
+
+describe('hasCheckboxes', () => {
+  it('is true when there are unticked checkboxes', () => {
+    expect(hasCheckboxes('### Done when\n\n- [ ] One')).toBe(true);
+  });
+
+  it('is true when every checkbox is ticked', () => {
+    expect(hasCheckboxes('- [x] lower\n- [X] upper')).toBe(true);
+  });
+
+  it('is false when the only checkboxes are in a code block or HTML comment', () => {
+    const body = ['```', '- [ ] Example', '```', '<!-- - [ ] Hidden -->', 'Text.'].join('\n');
+
+    expect(hasCheckboxes(body)).toBe(false);
+  });
+
+  it('is false for prose and plain bullets', () => {
+    expect(hasCheckboxes('### Done when\n\nIt works.\n\n- A plain bullet\n- [] Not a box')).toBe(
+      false,
+    );
+  });
+
+  it('is false for an empty body', () => {
+    expect(hasCheckboxes('')).toBe(false);
+  });
+});
+
+describe('findCheckboxes', () => {
+  it('returns every checkbox in order, with whether it is ticked', () => {
+    expect(findCheckboxes('- [ ] One\n- [x] Two\n  * [X] Three')).toEqual([
+      { text: 'One', ticked: false },
+      { text: 'Two', ticked: true },
+      { text: 'Three', ticked: true },
+    ]);
   });
 });
 
