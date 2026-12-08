@@ -1,3 +1,9 @@
+<!--
+  PR title: a Conventional Commit, e.g. "feat: add search box (#12)". It becomes the commit on main and decides the changelog:
+  only feat: (Features), fix: (Bug Fixes) and ! (Breaking Changes) are listed. Anything that gives a template user something new,
+  such as tooling, CI or a workflow, is feat:, even if app users never see it. See "Choosing the PR title type" in CLAUDE.md.
+-->
+
 ## Summary
 
 <!-- What changed and why, in 1-3 sentences. -->

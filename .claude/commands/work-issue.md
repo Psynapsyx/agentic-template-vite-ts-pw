@@ -57,7 +57,7 @@ If there's none, go on to step 5. If there is, the issue is a follow-up to work 
 
 For a bug, check the report and reproduce the bug before you plan (see "Bugs" below). For a spike, go to "Spikes" below now: it replaces steps 5 to 8, apart from where it sends you back to them.
 
-Write a plan: files to change, commands to run, and how each acceptance criterion or "Done when" item will be verified.
+Write a plan: files to change, commands to run, how each acceptance criterion or "Done when" item will be verified, and the PR title's type. Pick the type as "Choosing the PR title type" in CLAUDE.md says: from the issue's type label, and for a `type:task`, `feat:` if it adds a template feature, even one app users never see. If the issue or a comment from the owner names the type, use it. Say in the plan which type you picked and why.
 
 - If `skipPlanApproval` is `false`, propose the plan and wait for approval before branching and implementing.
 - If `skipPlanApproval` is `true`, don't wait. Go on to implement, and put the plan in the PR description, so the owner reviews it there.
@@ -84,7 +84,7 @@ Then deal with the issue's checkboxes, as "Writing issues" in CLAUDE.md describe
 
 ## 8. Open the PR
 
-Commit, push and open a PR using the template, with every section filled in.
+Commit, push and open a PR using the template, with every section filled in. Its title is a Conventional Commit with the type from your plan (step 5); it decides the version bump and whether the change is listed in the changelog.
 
 Once the PR is open:
 
