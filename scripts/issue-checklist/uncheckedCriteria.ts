@@ -1,8 +1,9 @@
-// Finds unticked checkboxes in an issue body. Every checkbox counts as
-// required, wherever it is: optional items should be plain bullets, or
-// checkboxes in a comment on the issue, which this doesn't read.
+// Finds checkboxes in an issue body. Every checkbox counts as required,
+// wherever it is: optional items should be plain bullets, or checkboxes in a
+// comment on the issue, which this doesn't read.
 // Used by .github/workflows/issue-checklist.yml to reopen issues that were
-// closed (usually by a merged PR) before every checkbox was ticked.
+// closed (usually by a merged PR) before every checkbox was ticked, and to
+// nudge issues that have no checkboxes at all (see checkboxNudge.ts).
 //
 // This module must stay free of Node APIs and dependencies: the workflow
 // imports it directly with Node's built-in TypeScript type stripping.
@@ -11,9 +12,15 @@
 // that fences inside list items count too.
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const CLOSING_FENCE = /^\s*(`{3,}|~{3,})\s*$/;
-const UNTICKED = /^\s*[-*+]\s+\[ \]\s+(.+?)\s*$/;
+const CHECKBOX = /^\s*[-*+]\s+\[([ xX])\]\s+(.+?)\s*$/;
 const COMMENT_OPEN = '<!--';
 const COMMENT_CLOSE = '-->';
+
+/** One checkbox found in an issue body. */
+export interface Checkbox {
+  text: string;
+  ticked: boolean;
+}
 
 /**
  * Returns the text of every unticked checkbox (`- [ ] ...`) in the body,
@@ -21,7 +28,25 @@ const COMMENT_CLOSE = '-->';
  * and HTML comments (not visible, so they can't be ticked) are ignored.
  */
 export function findUncheckedCriteria(body: string): string[] {
-  const unchecked: string[] = [];
+  return findCheckboxes(body)
+    .filter((box) => !box.ticked)
+    .map((box) => box.text);
+}
+
+/**
+ * Reports whether the body has at least one checkbox, ticked or not, using
+ * the same rules as findUncheckedCriteria.
+ */
+export function hasCheckboxes(body: string): boolean {
+  return findCheckboxes(body).length > 0;
+}
+
+/**
+ * Returns every checkbox (`- [ ]`, `- [x]` or `- [X]`) in the body, in order.
+ * Checkboxes inside fenced code blocks and HTML comments are ignored.
+ */
+export function findCheckboxes(body: string): Checkbox[] {
+  const boxes: Checkbox[] = [];
   let fence: string | null = null;
   let inComment = false;
 
@@ -53,11 +78,11 @@ export function findUncheckedCriteria(body: string): string[] {
 
     ({ line, inComment } = stripComments(line));
 
-    const box = UNTICKED.exec(line);
-    if (box) unchecked.push(box[1]);
+    const box = CHECKBOX.exec(line);
+    if (box) boxes.push({ text: box[2], ticked: box[1] !== ' ' });
   }
 
-  return unchecked;
+  return boxes;
 }
 
 /**

@@ -33,6 +33,16 @@ body:
       description: Include error messages, screenshots or console output.
     validations:
       required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: A checklist of concrete, checkable outcomes. Fill in the expected result.
+      value: |
+        - [ ] A test reproduces the bug and now passes
+        - [ ] <expected result happens>
+    validations:
+      required: true
   - type: dropdown
     id: severity
     attributes:
