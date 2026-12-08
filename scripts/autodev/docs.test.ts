@@ -297,3 +297,28 @@ describe('the local override file, autodev.local.json (#112)', () => {
     expect(changing).toContain('**Workflows never see it.**');
   });
 });
+
+describe('merging right after a push (#115)', () => {
+  it.each([
+    ['CLAUDE.md', claudeMd],
+    ['/work-issue', section(workIssue, '8. Open the PR')],
+  ])('%s says to merge with --match-head-commit and the latest commit', (_name, text) => {
+    expect(text).toContain('--match-head-commit <SHA>');
+    expect(text).toContain('headRefOid');
+  });
+
+  it('/work-issue says to wait for required checks that have not started yet', () => {
+    expect(section(workIssue, '8. Open the PR')).toContain(
+      'a required check may not have started yet',
+    );
+  });
+
+  it('docs/AUTODEV.md describes both checks under "The conditions"', () => {
+    const merge = section(autodevDoc, 'Merge options');
+    const conditions = merge.slice(merge.indexOf('### The conditions'));
+    expect(conditions).toContain('`--match-head-commit <SHA>`');
+    expect(conditions).toContain('`-f sha=<SHA>`');
+    expect(conditions).toContain('rules/branches/<base>');
+    expect(conditions).toContain("A required check that hasn't reported");
+  });
+});

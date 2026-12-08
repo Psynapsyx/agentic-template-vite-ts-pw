@@ -96,8 +96,8 @@ Once the PR is open:
 ### Merging your own PR
 
 - **`agentMergesPrs` is `false`:** don't merge. Tell the owner the PR is ready for review.
-- **`agentMergesPrs` is `true`:** merge the PR yourself, with `gh pr merge <PR number> --squash`, once nothing is blocking it. Nothing is blocking it when:
-  - every required check has passed (`gh pr checks <PR number> --required`)
+- **`agentMergesPrs` is `true`:** merge the PR yourself once nothing is blocking it, with `gh pr merge <PR number> --squash --match-head-commit <SHA>`. `<SHA>` is the PR's latest commit, the one you checked (`gh pr view <PR number> --json headRefOid`): GitHub then refuses the merge if a commit is pushed after you checked. Nothing is blocking it when:
+  - every required check has passed on that commit (`gh pr checks <PR number> --required`). Right after a push, a required check may not have started yet; the hook blocks the merge until it has reported and passed, so wait for the checks with `gh pr checks <PR number> --watch` first
   - it isn't a draft, so it has no unanswered open questions (step 6)
   - neither the PR nor the issue has the `needs-human` label
   - no review requests changes, and every review comment has been fixed or answered (`gh pr view <PR number> --json reviewDecision,reviews,comments`)
