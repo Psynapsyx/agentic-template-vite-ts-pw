@@ -139,7 +139,8 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 }
 ```
 
-- The file lists every option that exists, set to its default, so you can see them all in one place. A key you leave out uses its default.
+- The file lists every option that exists, so you can see them all in one place. In the template each one is set to its default; a project made from it changes the ones it wants. A key you leave out uses its default, but the committed file must list them all (see the next point).
+- **Update the test's table in the same PR.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) pins the value of every option in `autodev.json`, and the test fails when the two differ, naming the option. So changing a committed setting takes two edits: `autodev.json` and the table. That's on purpose: these are guardrails, so changing one should be deliberate and easy to see in review. The test also fails if the file is missing an option, has a key that isn't one, or has a value that isn't `true` or `false`.
 - The `$schema` line gives editors autocomplete and validation from [autodev.schema.json](../autodev.schema.json).
 - An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
 - Change it through a PR like any other file. Workflows read the options from the default branch, so a change takes effect once it's merged, not while it's in the PR.
@@ -280,4 +281,5 @@ Each follow-up issue that adds an option:
    - **hook:** adds a rule with `option: '<key>'` to `RULES` in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts), with unit tests for the commands it blocks and similar ones it allows.
    - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow).
    - **instructions:** updates [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) to say what to do when the option is on and when it's off.
-4. Updates [the options table](#the-options) above if anything changed.
+4. Adds the key to `autodev.json` and to `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts), both set to its default. The test fails until both list it.
+5. Updates [the options table](#the-options) above if anything changed.

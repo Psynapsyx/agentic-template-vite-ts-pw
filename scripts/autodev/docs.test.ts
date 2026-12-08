@@ -30,11 +30,60 @@ describe('autodev options', () => {
       expect(`${claudeMd}\n${workIssue}`).toContain(`\`${key}\``);
     },
   );
+});
 
-  it('autodev.json lists every option at its default', () => {
-    const config = JSON.parse(configText) as Record<string, unknown>;
-    const expected = Object.fromEntries(OPTIONS.map((option) => [option.key, option.default]));
-    expect(config).toEqual({ $schema: './autodev.schema.json', ...expected });
+// The settings this repo commits in autodev.json. Changing one is the owner's
+// decision, so it takes a second, deliberate edit: change autodev.json and
+// this table in the same PR. In the template every option is at its default,
+// because that's what new projects start from. Projects made from it keep
+// this test as it is and change only the values here.
+const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
+  agentTicksCheckboxes: true,
+  agentMovesBoardStatus: true,
+  skipPlanApproval: true,
+  agentCreatesIssues: true,
+  agentFixesOwnPrs: true,
+  parallelAgents: false,
+  agentMergesPrs: false,
+  agentMergesReleasePr: false,
+};
+
+describe('the committed settings in autodev.json (#113)', () => {
+  const config = JSON.parse(configText) as Record<string, unknown>;
+  const { $schema, ...settings } = config;
+  const optionKeys = OPTIONS.map((option) => option.key).sort();
+
+  it('points at the schema', () => {
+    expect($schema).toBe('./autodev.schema.json');
+  });
+
+  it('lists every option, and nothing else', () => {
+    expect(Object.keys(settings).sort()).toEqual(optionKeys);
+  });
+
+  it('sets every option to true or false', () => {
+    for (const [key, value] of Object.entries(settings)) {
+      expect(typeof value, `${key} is ${JSON.stringify(value)}`).toBe('boolean');
+    }
+  });
+
+  it('has a row in the table for every option, and nothing else', () => {
+    expect(Object.keys(COMMITTED_SETTINGS).sort()).toEqual(optionKeys);
+  });
+
+  it.each(optionKeys.map((key) => [key]))('%s matches the table in this test', (key) => {
+    expect(
+      settings[key],
+      `autodev.json sets ${key} to ${JSON.stringify(settings[key])}, but COMMITTED_SETTINGS ` +
+        `in scripts/autodev/docs.test.ts expects ${String(COMMITTED_SETTINGS[key])}. ` +
+        'If the change is deliberate, update the table in the same PR.',
+    ).toBe(COMMITTED_SETTINGS[key]);
+  });
+
+  it('docs/AUTODEV.md says to update the test table when changing a committed setting', () => {
+    const changing = section(autodevDoc, 'Changing an option');
+    expect(changing).toContain('`COMMITTED_SETTINGS`');
+    expect(changing).toContain('scripts/autodev/docs.test.ts');
   });
 });
 
