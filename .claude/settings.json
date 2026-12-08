@@ -21,5 +21,19 @@
       "Bash(gh project item-add:*)",
       "Bash(gh project item-edit:*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/autodev/hook.ts\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
