@@ -58,6 +58,11 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 
 **Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It checks the issue has `agent-ready`, takes the `agent-working` lock, plans, implements and opens a PR. The lock means "an agent has this issue": it stays on after the PR opens, and the agent-lock workflow (`.github/workflows/agent-lock.yml`) removes it when the PR is merged or closed, or the issue is closed. With `parallelAgents` off, no new work starts until then. Whether it waits for plan approval, moves the board and fixes its own PR depends on the [autodev options](#autodev-options).
 
+**Bugs and spikes** have their own steps, in "Bugs" and "Spikes" in `.claude/commands/work-issue.md`. They follow from the issue's `type:bug` or `type:spike` label.
+
+- **Bug (`type:bug`):** if "Steps to reproduce" or "Expected result" is missing or still the template's example, or you can't reproduce the bug on `main`, that's a blocking question: comment, add `needs-human` and stop without changing code. Otherwise push the failing test in its own commit before the fix (see Testing below).
+- **Spike (`type:spike`):** the output is findings, not a merged change. Keep to the issue's time box, post the findings and a recommendation as an issue comment, and file or draft follow-up issues as `agentCreatesIssues` says, never with `agent-ready`. Open a `spike/` PR only for something worth keeping, such as a decision record in `docs/`. With no PR, release the lock, add `needs-human` and leave the issue open for the owner to close.
+
 ## Autodev options
 
 [`autodev.json`](autodev.json) holds on/off switches for how much agents and automation do without the owner. `true` always means "more automatic". **Read `autodev.json` before any action an option covers**, and follow what it says over the defaults described elsewhere in this file. [docs/AUTODEV.md](docs/AUTODEV.md) lists the options, what each one covers and what enforces it.
@@ -117,7 +122,7 @@ Either way:
 - **End-to-end tests (Playwright):** each user-facing acceptance criterion gets at least one E2E test. Use role- and label-based locators (`getByRole`, `getByLabel`), not CSS selectors. Add `data-testid` only when no accessible locator exists.
 - Tests live next to the code (`*.test.ts`) for unit tests and in `e2e/` for Playwright.
 - Every acceptance criterion should be traceable to a test. Name tests after the behaviour, e.g. `capitalizes each hyphen-separated part`.
-- A bug fix starts with a failing test that reproduces the bug.
+- A bug fix starts with a failing test that reproduces the bug. Commit and push the test on its own, before the fix, so CI shows it failing, and quote the failure in the PR's "How it was tested" section. PRs are squash-merged, so this is the only record that the test failed before the fix.
 
 ## Code conventions
 
