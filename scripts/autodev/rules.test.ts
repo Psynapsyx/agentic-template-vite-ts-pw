@@ -129,16 +129,29 @@ describe('evaluate with option rules', () => {
     expect(evaluate('gh pr close 3', { agentClosesPrs: false }, [closeRule])).toEqual({
       action: 'block',
       ruleId: 'close',
+      decidedBy: ['agentClosesPrs'],
       reason:
         'Blocked by the autodev option "agentClosesPrs", which is false. The owner closes PRs. ' +
         'To allow this, the owner can set "agentClosesPrs": true in autodev.json. See docs/AUTODEV.md.',
     });
   });
 
-  it('allows once the option is true', () => {
+  it('allows once the option is true, saying the option decided it', () => {
     expect(evaluate('gh pr close 3', { agentClosesPrs: true }, [closeRule])).toEqual({
       action: 'allow',
+      decidedBy: ['agentClosesPrs'],
     });
+  });
+
+  it('does not name an option for a command no rule matches', () => {
+    expect(evaluate('gh pr view 3', { agentClosesPrs: true }, [closeRule])).toEqual({
+      action: 'allow',
+    });
+  });
+
+  it('does not name an option for the always-on rules', () => {
+    const decision = evaluate('gh issue edit 1 --add-label agent-ready', {});
+    expect(decision).not.toHaveProperty('decidedBy');
   });
 
   it('blocks when the config does not have the option at all', () => {

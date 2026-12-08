@@ -144,6 +144,24 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 - Change it through a PR like any other file. Workflows read the options from the default branch, so a change takes effect once it's merged, not while it's in the PR.
 - Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
 
+### Trying an option locally: `autodev.local.json`
+
+To try an option on your own machine without changing the committed settings, put it in `autodev.local.json` at the repo root. It's in `.gitignore`, so it never shows up as a change, never gets committed and isn't copied into projects made from the template. It works like Claude Code's `.claude/settings.local.json`:
+
+```json
+{
+  "$schema": "./autodev.schema.json",
+  "agentMergesPrs": true
+}
+```
+
+- **A key it sets wins over `autodev.json`.** Keys it leaves out keep their value from `autodev.json`, or their default.
+- **It's checked like `autodev.json`.** If it has an unknown key, a value that isn't `true` or `false`, or isn't valid JSON, the hook warns and ignores it, using `autodev.json` alone. If `autodev.json` itself is invalid, the hook uses the defaults and ignores the local file too.
+- **It only affects your machine:** the [hook](#the-hook), and the options agents follow from their [instructions](#what-enforces-an-option), because CLAUDE.md and `/work-issue` tell them to read both files. Agents never create or change it unless an issue asks them to.
+- **Workflows never see it.** They run on GitHub and read the committed `autodev.json` through [read-option.ts](../scripts/autodev/read-option.ts), which ignores the local file. To change a workflow option, change `autodev.json`.
+- **The hook says when it's used.** When a value from the local file decides a command, the hook's message says so: in the block message if it blocks the command, or in a message to you if it allows it, for example `allowed because "agentMergesPrs": true is set in autodev.local.json`.
+- An agent could still edit the file itself, because the hook only checks shell commands, not file edits. The same is true of `autodev.json`.
+
 ## What enforces an option
 
 Each option takes effect in one of three ways. They're not equally strong.
@@ -207,7 +225,7 @@ Outputs are strings, so compare with `'true'`, not `true`.
 
 ## The hook
 
-[scripts/autodev/hook.ts](../scripts/autodev/hook.ts) is a Claude Code `PreToolUse` hook, registered in [.claude/settings.json](../.claude/settings.json) for the Bash and PowerShell tools. Before an agent runs a command, the hook loads `autodev.json` and checks the command against the rules in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts).
+[scripts/autodev/hook.ts](../scripts/autodev/hook.ts) is a Claude Code `PreToolUse` hook, registered in [.claude/settings.json](../.claude/settings.json) for the Bash and PowerShell tools. Before an agent runs a command, the hook loads `autodev.json`, with any [local overrides](#trying-an-option-locally-autodevlocaljson) from `autodev.local.json` on top, and checks the command against the rules in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts).
 
 - **A rule tied to an option** blocks its commands while the option is `false`.
 - **An always-on rule** blocks its commands whatever the options say. The trust gate is one.

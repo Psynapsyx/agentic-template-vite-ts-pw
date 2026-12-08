@@ -6,7 +6,9 @@
 //   node scripts/autodev/read-option.ts <option> [path to autodev.json]
 //
 // The path defaults to autodev.json in the current folder. A missing file
-// means all defaults. An invalid file or an unknown option exits with code 1
+// means all defaults. It never reads autodev.local.json: that file holds the
+// owner's local overrides for the hook, and workflows must use the committed
+// settings alone. An invalid file or an unknown option exits with code 1
 // and an error, so a typo fails the job instead of reading as false.
 //
 // Like hook.ts, this entry point uses Node built-ins, so tsconfig.json leaves

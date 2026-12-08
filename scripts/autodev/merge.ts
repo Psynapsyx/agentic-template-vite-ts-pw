@@ -228,6 +228,7 @@ export function decideMerge(
     return optionBlock(
       'agentMergesPrs',
       'The owner merges PRs. Tell the owner the PR is ready for review.',
+      ['agentMergesPrs'],
     );
   }
 
@@ -245,15 +246,20 @@ export function decideMerge(
     pr = lookUpPullRequest(command, runGh);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    return conditionsBlock([`the hook couldn't look the PR up to check it (${detail})`]);
+    return conditionsBlock(
+      [`the hook couldn't look the PR up to check it (${detail})`],
+      ['agentMergesPrs'],
+    );
   }
 
   const release = isReleasePr(pr);
+  const decidedBy = release ? ['agentMergesPrs', 'agentMergesReleasePr'] : ['agentMergesPrs'];
   if (release && config.agentMergesReleasePr !== true) {
     return optionBlock(
       'agentMergesReleasePr',
       `PR #${pr.number} is the Release PR: merging it publishes a version, a tag and a GitHub ` +
         'release. The owner releases by merging it.',
+      decidedBy,
     );
   }
 
@@ -274,24 +280,26 @@ export function decideMerge(
     }
   }
 
-  return unmet.length === 0 ? { action: 'allow' } : conditionsBlock(unmet);
+  return unmet.length === 0 ? { action: 'allow', decidedBy } : conditionsBlock(unmet, decidedBy);
 }
 
 /** The block message for a merge while its option is false. */
-function optionBlock(option: string, why: string): Decision {
+function optionBlock(option: string, why: string, decidedBy: readonly string[]): Decision {
   return {
     action: 'block',
     ruleId: option,
+    decidedBy,
     reason:
       `Blocked by the autodev option "${option}", which is false. ${why} ` +
       `To allow this, the owner can set "${option}": true in autodev.json. See docs/AUTODEV.md.`,
   };
 }
 
-function conditionsBlock(unmet: readonly string[]): Decision {
+function conditionsBlock(unmet: readonly string[], decidedBy: readonly string[]): Decision {
   return {
     action: 'block',
     ruleId: MERGE_CONDITIONS_RULE,
+    decidedBy,
     reason:
       'Blocked by the "merge-conditions" rule. An agent may merge only with --squash, and only a ' +
       'PR that is not a draft, has passed every required check, and closes an ' +

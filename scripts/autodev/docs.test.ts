@@ -14,6 +14,9 @@ import prTemplate from '../../.github/pull_request_template.md?raw';
 import bugTemplate from '../../.github/ISSUE_TEMPLATE/bug.yml?raw';
 import spikeTemplate from '../../.github/ISSUE_TEMPLATE/spike.yml?raw';
 import setupLabels from '../setup-labels.ps1?raw';
+import gitignore from '../../.gitignore?raw';
+import readOptionScript from './read-option.ts?raw';
+import hookScript from './hook.ts?raw';
 import { OPTIONS } from './options.ts';
 
 describe('autodev options', () => {
@@ -257,5 +260,40 @@ describe('the merge options (#96)', () => {
     }
     expect(merging).toContain("If anything is blocking it, don't merge");
     expect(claudeMd).toContain('`/work-issue` merges its own PR once nothing is blocking it');
+  });
+});
+
+describe('the local override file, autodev.local.json (#112)', () => {
+  it('is ignored by git', () => {
+    expect(gitignore.split(/\r?\n/)).toContain('autodev.local.json');
+  });
+
+  it('is read by the hook', () => {
+    expect(hookScript).toContain('readRootFile(LOCAL_CONFIG_FILE)');
+  });
+
+  it('is never read by read-option.ts, which workflows use', () => {
+    expect(readOptionScript).not.toMatch(/LOCAL_CONFIG_FILE|loadConfig\(/);
+    expect(readOptionScript).toContain('parseConfig(text)');
+  });
+
+  it.each([
+    ['CLAUDE.md', claudeMd],
+    ['/work-issue', workIssue],
+  ])('%s tells agents to read it, with the local file winning', (_name, text) => {
+    expect(text).toContain('`autodev.local.json`');
+    expect(text).toMatch(/a key (it|the local file) sets wins over `autodev.json`/);
+  });
+
+  it('CLAUDE.md tells agents never to create or change either file', () => {
+    expect(claudeMd).toContain(
+      'Never create or change `autodev.json` or `autodev.local.json` unless an issue asks you to',
+    );
+  });
+
+  it('docs/AUTODEV.md describes it under "Changing an option"', () => {
+    const changing = section(autodevDoc, 'Changing an option');
+    expect(changing).toContain('### Trying an option locally: `autodev.local.json`');
+    expect(changing).toContain('**Workflows never see it.**');
   });
 });
