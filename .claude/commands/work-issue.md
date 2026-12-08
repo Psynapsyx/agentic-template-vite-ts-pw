@@ -84,7 +84,7 @@ Then deal with the issue's checkboxes, as "Writing issues" in CLAUDE.md describe
 
 ## 8. Open the PR
 
-Commit, push and open a PR using the template, with every section filled in. Don't merge.
+Commit, push and open a PR using the template, with every section filled in. Don't merge it unless `agentMergesPrs` is `true`, and then only as step 7 of "How work flows" in CLAUDE.md allows: with `--squash`, once the PR isn't a draft and its required checks have passed. The hook blocks any other merge.
 
 Once the PR is open:
 
