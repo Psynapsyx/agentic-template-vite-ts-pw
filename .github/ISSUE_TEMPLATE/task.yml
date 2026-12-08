@@ -14,7 +14,8 @@ body:
     id: done-when
     attributes:
       label: Done when
-      description: A checklist of concrete, checkable outcomes.
+      # TODO(template): this link is absolute because relative links don't work in an issue form. Point it at your repo.
+      description: 'A checklist of concrete, checkable outcomes. Every checkbox must be ticked before the issue is closed, or the [issue-checklist workflow](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#continuous-integration) reopens it. Put optional items in plain bullets.'
       placeholder: |
         - [ ] `npm test` runs Vitest and passes
         - [ ] CI runs the tests on every pull request
