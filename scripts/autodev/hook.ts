@@ -26,26 +26,32 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { CONFIG_FILE, LOCAL_CONFIG_FILE, loadConfig } from './config.ts';
 import { hookOutput } from './hookOutput.ts';
+import { withTimeBudget } from './merge.ts';
 import { evaluate, RULES } from './rules.ts';
 
-// The limit on each gh call the merge rules make. Three or more calls must
-// fit in the hook's timeout in .claude/settings.json: a hook that times out
-// lets the command through, while a gh call that times out blocks the merge.
-const GH_TIMEOUT_MS = 8000;
+// A merge check makes several gh calls (the PR, the branch rules, the checks,
+// and one per issue the PR closes). All of them together must finish well
+// inside the hook's timeout in .claude/settings.json (30 seconds): a hook that
+// times out lets the command through, while a lookup that runs out of time
+// blocks the merge.
+const GH_BUDGET_MS = 20000;
+const GH_CALL_TIMEOUT_MS = 8000;
 
 /**
  * Runs gh in the folder the agent's command runs in, so a merge that names
- * no PR looks up that folder's branch. Throws if gh fails.
+ * no PR looks up that folder's branch. Throws if gh fails or the budget runs
+ * out.
  */
 function ghRunner(cwd) {
-  return (args) =>
+  const run = (args, timeout) =>
     execFileSync('gh', args, {
       cwd,
       encoding: 'utf8',
-      timeout: GH_TIMEOUT_MS,
+      timeout,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });
+  return withTimeBudget(run, GH_BUDGET_MS, GH_CALL_TIMEOUT_MS, Date.now);
 }
 
 /** Reads a file at the repo root: its text, null if missing, or { error }. */

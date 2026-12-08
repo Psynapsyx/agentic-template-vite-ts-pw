@@ -113,8 +113,9 @@ With `agentMergesPrs` on, the hook looks the PR up with `gh` before letting a me
 
 - it's a squash merge: `gh pr merge --squash` (or `-s`), or `-f merge_method=squash` with `gh api`
 - it doesn't use `--admin`, which bypasses the branch rules, or `--auto`, which merges later without the hook checking the PR again
+- it names the PR's latest commit, the one the hook checked: `--match-head-commit <SHA>` with `gh pr merge`, or `-f sha=<SHA>` with `gh api`, using the full SHA. GitHub then refuses the merge if a commit is pushed between the hook's check and the merge.
 - the PR isn't a draft. A draft has open questions for the owner (see [Open questions under `skipPlanApproval`](#open-questions-under-skipplanapproval)).
-- every required check has passed (`gh pr checks --required`). A check that's still running, failed, was cancelled or skipped doesn't count, and nor does a PR with no required checks reported.
+- every check the base branch's rules require has passed on the PR's latest commit. The hook reads the required check names from the rules (`gh api repos/{owner}/{repo}/rules/branches/<base>`), not from the checks that have reported, because right after a push a required check may not have started yet. A required check that hasn't reported, is still running, failed, was cancelled or skipped doesn't count. If the hook can't read the rules, or they require no checks, it blocks the merge.
 - for a normal PR: it closes an issue with the `agent-ready` label, with `Closes #N` or another of GitHub's closing keywords. So an agent can only merge work the owner approved ([the trust gate](#the-trust-gate)).
 
 The Release PR closes no issue, so the last condition doesn't apply to it. The hook recognises it by its `autorelease: pending` label or its `release-please--` head branch, after looking up the PR the merge command names. A command that names no PR merges the current branch's PR, so the hook looks that one up.
@@ -229,7 +230,7 @@ Outputs are strings, so compare with `'true'`, not `true`.
 
 - **A rule tied to an option** blocks its commands while the option is `false`.
 - **An always-on rule** blocks its commands whatever the options say. The trust gate is one.
-- **A merge** is checked against the [merge options](#merge-options). With `agentMergesPrs` on, the hook also looks the PR up with `gh`, so it can check the PR's state as well as the command. That's why the hook's timeout in `.claude/settings.json` is 30 seconds: a hook that times out lets the command through, while a `gh` lookup that times out blocks the merge.
+- **A merge** is checked against the [merge options](#merge-options). With `agentMergesPrs` on, the hook also looks the PR up with `gh`, so it can check the PR's state as well as the command. That's why the hook's timeout in `.claude/settings.json` is 30 seconds: a hook that times out lets the command through, while a `gh` lookup that times out blocks the merge. A check makes several `gh` calls, so they share a budget of 20 seconds, with at most 8 seconds each, which keeps them all well inside the hook's timeout.
 - A blocked command gets a message that names the option or rule that blocked it and how to change it. The agent sees the message and should tell the owner, not look for another way round.
 - Anything else goes through Claude Code's usual permission checks. The hook only blocks; it never allows something `.claude/settings.json` doesn't.
 - If the hook can't read `autodev.json`, or it's invalid, the hook uses the defaults and shows a warning. Any other error in the hook lets the command through with a warning. It never crashes the session.
