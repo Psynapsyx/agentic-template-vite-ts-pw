@@ -11,6 +11,10 @@ name: Issue checklist
 #   at all, post one nudge comment asking for some, and keep it up to date.
 #   The nudge is deleted once the issue has a checkbox. It never reopens an
 #   issue.
+#
+# Each check has an autodev option in autodev.json (reopenUntickedIssues and
+# nudgeIssuesWithoutCheckboxes, see docs/AUTODEV.md). The options job reads
+# them from the default branch, and a check whose option is false is skipped.
 
 on:
   issues:
@@ -21,10 +25,45 @@ permissions:
   issues: write
 
 jobs:
+  options:
+    name: Read autodev options
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      reopenUntickedIssues: ${{ steps.gate.outputs.reopenUntickedIssues }}
+      nudgeIssuesWithoutCheckboxes: ${{ steps.gate.outputs.nudgeIssuesWithoutCheckboxes }}
+    steps:
+      # The default branch's settings, so an issue event always uses the
+      # options that are merged.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Logs each option's value, with a notice naming the option when it
+      # skips a job.
+      - id: gate
+        run: >-
+          node scripts/autodev/gate-jobs.ts
+          reopenUntickedIssues 'the "Reopen if checkboxes are unticked" job'
+          nudgeIssuesWithoutCheckboxes 'the "Nudge if there are no checkboxes" job'
+
   reopen-if-unticked:
     name: Reopen if checkboxes are unticked
+    needs: options
     # "not planned" and "duplicate" closes are left alone on purpose.
-    if: github.event.action == 'closed' && github.event.issue.state_reason == 'completed'
+    if: >-
+      needs.options.outputs.reopenUntickedIssues == 'true' &&
+      github.event.action == 'closed' && github.event.issue.state_reason == 'completed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -61,7 +100,12 @@ jobs:
 
   nudge-if-no-checkboxes:
     name: Nudge if there are no checkboxes
-    if: github.event.action != 'closed' || github.event.issue.state_reason == 'completed'
+    needs: options
+    # When the option is off, the whole job is skipped, so nudge comments
+    # already posted are left as they are.
+    if: >-
+      needs.options.outputs.nudgeIssuesWithoutCheckboxes == 'true' &&
+      (github.event.action != 'closed' || github.event.issue.state_reason == 'completed')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One run per issue at a time, so an edit straight after opening can't

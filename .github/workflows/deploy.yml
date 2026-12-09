@@ -4,6 +4,10 @@ name: Deploy
 # workflow_run fires when the CI workflow finishes; the jobs below check that
 # it succeeded and that it ran for a push to main (not a pull request).
 # Note: workflow_run only uses the copy of this file on the default branch.
+#
+# The deployOnMerge option in autodev.json (see docs/AUTODEV.md) turns off the
+# deploy after CI. The options job reads it from the commit being deployed. A
+# manual run (workflow_dispatch) always deploys, whatever it says.
 on:
   workflow_run:
     workflows: [CI]
@@ -20,15 +24,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build
+  options:
+    name: Read autodev options
     # A pull request from a fork can have a head branch named "main", so check
     # the triggering event and repository as well as the branch filter above.
+    # The jobs below need this one, so they're skipped when it is.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deployOnMerge: ${{ steps.gate.outputs.deployOnMerge }}
+    steps:
+      # The settings in the commit being deployed, the one CI tested.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Manual run
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "A manual run always deploys, whatever deployOnMerge says."
+
+      # Logs the option's value, with a notice naming it when it skips the deploy.
+      - id: gate
+        if: github.event_name != 'workflow_dispatch'
+        run: node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'
+
+  build:
+    name: Build
+    needs: options
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      needs.options.outputs.deployOnMerge == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

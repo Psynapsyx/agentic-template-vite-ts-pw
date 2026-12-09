@@ -47,6 +47,21 @@
       "type": "boolean",
       "default": false,
       "description": "Agents may also merge release-please's Release PR, which publishes a version, a tag and a GitHub release. Applies only while agentMergesPrs is true. When false, the hook blocks merging the Release PR and the owner releases."
+    },
+    "reopenUntickedIssues": {
+      "type": "boolean",
+      "default": true,
+      "description": "The issue-checklist workflow reopens an issue closed as completed while any checkbox in its body is unticked, and comments with the open items. When false, the workflow skips that job."
+    },
+    "nudgeIssuesWithoutCheckboxes": {
+      "type": "boolean",
+      "default": true,
+      "description": "The issue-checklist workflow posts a comment on an issue with no checkboxes, asking for some, keeps it up to date and deletes it once there is one. When false, the workflow skips that job and leaves nudge comments already posted alone."
+    },
+    "deployOnMerge": {
+      "type": "boolean",
+      "default": true,
+      "description": "The deploy workflow deploys to GitHub Pages after CI passes on main. When false, it skips the deploy; running the workflow by hand still deploys."
     }
   },
   "additionalProperties": false
