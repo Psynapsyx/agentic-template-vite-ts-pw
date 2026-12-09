@@ -425,6 +425,12 @@ describe('Dependabot auto-merge (#98)', () => {
     expect(dependabot).toContain('**The risk that remains.**');
   });
 
+  it('says the App details come from Dependabot secrets, and why not pull_request_target', () => {
+    expect(dependabot).toContain("**It reads the App's details from Dependabot secrets.**");
+    expect(dependabot).toContain('REPO_SETTINGS.md#dependabot-secrets');
+    expect(dependabot).toContain('which GitHub blocks on public repos by default');
+  });
+
   it('says major updates are left for the owner and why the App token is used', () => {
     expect(dependabot).toContain('**Major updates are left for the owner.**');
     expect(dependabot).toContain("**It merges with the release GitHub App's token**");
