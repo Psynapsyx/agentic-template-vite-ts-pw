@@ -17,6 +17,7 @@
     "audit": "audit-ci --config audit-ci.jsonc"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
     "@vitest/coverage-v8": "^5.1.2",
