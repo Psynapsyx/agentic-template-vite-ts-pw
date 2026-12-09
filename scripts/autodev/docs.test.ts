@@ -433,6 +433,10 @@ describe('Dependabot auto-merge (#98)', () => {
 
   it('says major updates are left for the owner and why the App token is used', () => {
     expect(dependabot).toContain('**Major updates are left for the owner.**');
+    expect(dependabot).toContain(
+      '**Majors get their own PRs; groups only hold patch and minor updates.**',
+    );
+    expect(dependabot).toContain('`update-types: [minor, patch]`');
     expect(dependabot).toContain("**It merges with the release GitHub App's token**");
   });
 });
