@@ -74,8 +74,8 @@ export const OPTIONS: readonly OptionDefinition[] = [
     key: 'parallelAgents',
     default: false,
     description:
-      'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed.',
-    enforcedBy: 'instructions',
+      'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed, and the agent-lock workflow removes the label from an issue locked while another already holds it.',
+    enforcedBy: 'workflow',
   },
   // Merge options (#96). The hook enforces them: see merge.ts.
   {

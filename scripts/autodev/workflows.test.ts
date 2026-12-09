@@ -7,6 +7,7 @@
 // YAML parser, so these tests look at each job's block of lines.
 import { describe, expect, it } from 'vitest';
 import issueChecklist from '../../.github/workflows/issue-checklist.yml?raw';
+import agentLock from '../../.github/workflows/agent-lock.yml?raw';
 import deploy from '../../.github/workflows/deploy.yml?raw';
 import dependabotAutoMerge from '../../.github/workflows/dependabot-auto-merge.yml?raw';
 import dependabotConfig from '../../.github/dependabot.yml?raw';
@@ -26,6 +27,7 @@ describe('the workflow options', () => {
     expect(
       OPTIONS.filter((option) => option.enforcedBy === 'workflow').map((o) => [o.key, o.default]),
     ).toEqual([
+      ['parallelAgents', false],
       ['reopenUntickedIssues', true],
       ['nudgeIssuesWithoutCheckboxes', true],
       ['deployOnMerge', true],
@@ -194,5 +196,27 @@ describe('dependabot.yml (#98)', () => {
   it('no longer says nothing auto-merges', () => {
     expect(dependabotConfig).not.toContain('Nothing auto-merges');
     expect(dependabotConfig).toContain('autoMergeDependabot');
+  });
+});
+
+describe('agent-lock.yml', () => {
+  const enforce = job(agentLock, 'enforce-single-lock');
+
+  it('runs the single-lock job only when the agent-working label is added', () => {
+    expect(agentLock).toMatch(/issues:\n\s+types: \[closed, labeled\]/);
+    expect(enforce).toContain("github.event.action == 'labeled'");
+    expect(enforce).toContain("github.event.label.name == 'agent-working'");
+  });
+
+  it('keeps the release job to closed issues and PRs from this repo', () => {
+    const release = job(agentLock, 'release-lock');
+    expect(release).toContain("github.event.action == 'closed'");
+    expect(release).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  });
+
+  it('reads parallelAgents from the default branch and acts only when it is false', () => {
+    expect(enforce).toContain('ref: ${{ github.event.repository.default_branch }}');
+    expect(enforce).toContain('node scripts/autodev/read-option.ts parallelAgents');
+    expect(enforce).toContain("if: steps.option.outputs.parallelAgents == 'false'");
   });
 });

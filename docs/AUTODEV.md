@@ -39,13 +39,13 @@ The options are added by follow-up issues, one group at a time. **An option exis
 | Skip plan approval in `/work-issue`                      | `skipPlanApproval`             | `true`  | instructions | agent behaviour in /work-issue |
 | Agent creates issues                                     | `agentCreatesIssues`           | `true`  | instructions | agent behaviour in /work-issue |
 | Agent fixes its own PR's CI failures and review comments | `agentFixesOwnPrs`             | `true`  | instructions | agent behaviour in /work-issue |
-| More than one agent works at a time                      | `parallelAgents`               | `false` | instructions | agent behaviour in /work-issue |
+| More than one agent works at a time                      | `parallelAgents`               | `false` | workflow     | agent lock enforcement         |
 
 The [trust gate](#the-trust-gate) isn't in this table on purpose: it's always on, not an option.
 
 ## Agent behaviour options
 
-These six options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [CLAUDE.md](../CLAUDE.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
+These five options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [CLAUDE.md](../CLAUDE.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
 
 Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
 
@@ -56,7 +56,6 @@ Only `agent-ready` issues can be worked at all, so skipping plan approval or let
 | `skipPlanApproval`      | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
 | `agentCreatesIssues`    | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
 | `agentFixesOwnPrs`      | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
-| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
 
 The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
 
@@ -83,8 +82,12 @@ The `agent-working` label ("An agent has this issue") marks an issue an agent ha
 
 The "In progress" board column can't be the lock. Issues stay there legitimately while they wait on a follow-up issue, which would stop that follow-up from ever starting.
 
-- **`parallelAgents` is `false`:** `/work-issue` refuses to start while another issue has `agent-working`, and names that issue. Because the lock lasts until the PR closes, no agent starts new work until the last PR has been merged or closed, so the next agent always branches from a `main` that has the previous PR's changes. An issue in "In progress" without the label never blocks.
-- **`parallelAgents` is `true`:** other issues aren't blocked. The lock only stops a second agent from starting on the same issue while its PR is open. Each agent works in its own git worktree. It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push.
+- **`parallelAgents` is `false`** (the default; enforced by a [workflow](#what-enforces-an-option)): only one issue holds the lock at a time.
+  - `/work-issue` refuses to start while another issue has `agent-working`, and names that issue. Because the lock lasts until the PR closes, no agent starts new work until the last PR has been merged or closed, so the next agent always branches from a `main` that has the previous PR's changes. An issue in "In progress" without the label never blocks.
+  - That check alone isn't enough. Agents that start together (for example several cloud threads started at once) each look for other locks before any has added one, so all of them pass, as happened on 2026-12-09 (#135). So the `enforce-single-lock` job in the [agent-lock workflow](../.github/workflows/agent-lock.yml) runs whenever `agent-working` is added to an issue. It reads `parallelAgents` from the default branch, and if another open issue already has the lock, it removes the label from the issue that was locked later (ties go to the lower issue number) and comments with the holder's number. Every run ranks the claims the same way, so simultaneous claims always leave one holder, and a new claim never takes away a lock that is already held. The logic is in [scripts/agent-lock/singleLock.ts](../scripts/agent-lock/singleLock.ts).
+  - After adding the lock, `/work-issue` waits for that job and checks the label is still there. If it was removed, the agent stops and tells the owner which issue holds the lock.
+  - Locks added before the job existed, or while `parallelAgents` was `true`, are left alone: only a newly added label can be removed.
+- **`parallelAgents` is `true`:** other issues aren't blocked, and the workflow removes nothing. The lock only stops a second agent from starting on the same issue while its PR is open. Each agent works in its own git worktree and branch (`git worktree add ../<repo folder>-<issue> -b <branch> origin/main`). It rebases its branch on `main` before pushing it for the first time; after that it merges `main` in before marking the PR ready, because rebasing a pushed branch would need a force-push. To make sure two PRs that pass CI separately don't break `main` when merged together, also turn on "Require branches to be up to date before merging" in the ruleset (see [REPO_SETTINGS.md](REPO_SETTINGS.md#running-agents-in-parallel)): the later PR then has to pull in `main` and pass CI again. A merge queue would do the same without the manual update, but it needs `merge_group` triggers in the workflows, and the [hook](#the-hook) blocks the enqueue mutation, so it isn't set up.
 - **Either way:** an agent never starts on an issue that already has `agent-working`.
 - **Stale locks:** a lock whose issue hasn't changed for 24 hours, whose branch has had no commits in that time, and that has no open PR, is flagged to the owner. A PR waiting for review counts as activity. If the workflow fails to remove a lock, this check flags it once the PR is closed and 24 hours have passed. An agent never removes another issue's lock itself; the owner removes it.
 
@@ -131,14 +134,15 @@ The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
 ## Workflow options
 
-These four options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All four default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) is new.
+These options are enforced by GitHub Actions workflows, so they hold whoever made the change. Four of them turn off automation that runs on its own: each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All four default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) is new.
 
-| Option                         | Workflow and job                                                                                        | When it's `false`                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `reopenUntickedIssues`         | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Reopen if checkboxes are unticked"    | Issues closed as completed stay closed, even with unticked checkboxes     |
-| `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                            |
-| `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys |
-| `autoMergeDependabot`          | [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml): "Turn on auto-merge"       | Every Dependabot PR waits for the owner to merge it                       |
+| Option                         | Workflow and job                                                                                        | When it's `false`                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `reopenUntickedIssues`         | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Reopen if checkboxes are unticked"    | Issues closed as completed stay closed, even with unticked checkboxes                    |
+| `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                                           |
+| `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys                |
+| `autoMergeDependabot`          | [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml): "Turn on auto-merge"       | Every Dependabot PR waits for the owner to merge it                                      |
+| `parallelAgents`               | [agent-lock.yml](../.github/workflows/agent-lock.yml): "Keep one agent-working lock"                    | A lock added while another issue has one is removed ([details](#the-agent-working-lock)) |
 
 - **Where they're read from.** The issue-checklist workflow reads its options from the default branch, and so does the Dependabot auto-merge workflow. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. None of them ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
 - **The log says why.** The `options` job logs each option's value. When one skips a job, it adds a notice that names the option, for example `deployOnMerge is false in autodev.json: skipping the deploy.`, which shows in the run's summary. The skipped job itself shows as skipped.

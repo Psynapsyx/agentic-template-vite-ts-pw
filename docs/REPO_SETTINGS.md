@@ -64,6 +64,8 @@ shows in the list once it has run at least once in the repo, so open a PR first 
   their own but break once combined. Here PRs merge one at a time and CI runs again on every push to
   `main`, so the extra cost isn't worth it. To turn it on, set
   `strict_required_status_checks_policy` to `true` in the JSON.
+- **Running agents in parallel:** if you set `parallelAgents` to `true` in `autodev.json`, turn this
+  on (see [Running agents in parallel](#running-agents-in-parallel)).
 - **Required checks are pinned to GitHub Actions** (`integration_id` 15368), so a status posted by
   some other app with the same name can't satisfy them.
 - **No bypass list.** Even the owner goes through a PR. A direct push is rejected with
@@ -170,6 +172,22 @@ gh secret set RELEASE_APP_PRIVATE_KEY --app dependabot < path/to/private-key.pem
 The client ID isn't secret, but Dependabot runs can't read variables, so it's a secret here. If you
 generate a new private key, update it in both places. Until both are set, the auto-merge workflow
 fails to get a token, and Dependabot PRs wait for the owner.
+
+## Running agents in parallel
+
+With `parallelAgents` `false` (the default), one agent works at a time and PRs merge one by one. With
+`true`, several PRs can be open and ready together, and two that each pass CI on their own can break
+`main` once both are merged. Before setting it to `true`, the owner applies:
+
+- In the `Protect main` ruleset, set `strict_required_status_checks_policy` to `true` (**Require
+  branches to be up to date before merging**). The later PR must then pull in `main` and pass CI
+  again before it can merge. "Always suggest updating pull request branches" (below) gives it the
+  **Update branch** button.
+- Optionally, a merge queue does this automatically. It needs a `merge_group` trigger on the CI and
+  PR-title workflows, and the autodev hook blocks the GraphQL enqueue mutation, so it isn't set up
+  here.
+
+The template ships with the setting off, because it starts with `parallelAgents` off.
 
 ## Other settings
 

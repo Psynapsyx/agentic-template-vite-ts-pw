@@ -9,6 +9,12 @@ name: Agent lock
 #   (feat/12-search-box) and the one at the end of its title ("... (#12)");
 # - when an issue closes, from that issue.
 #
+# - when the lock is added to an issue while parallelAgents is false in
+#   autodev.json and another open issue already has it, from the issue that
+#   was locked later (ties go to the lower issue number). /work-issue checks
+#   for other locks before it adds its own, so agents that start together
+#   all pass that check; this job makes the option hold (#135).
+#
 # If it fails, /work-issue's stale-lock check flags the lock to the owner once
 # nothing has changed for 24 hours. The logic is in scripts/agent-lock/.
 
@@ -16,7 +22,7 @@ on:
   pull_request:
     types: [closed]
   issues:
-    types: [closed]
+    types: [closed, labeled]
 
 permissions:
   contents: read
@@ -28,7 +34,10 @@ jobs:
     name: Release the agent-working lock
     # PRs from forks get a read-only token, and anyone can open one, so only
     # PRs from branches in this repo release locks.
-    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'closed') ||
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -75,3 +84,72 @@ jobs:
               if (result === 'released') core.notice(`#${issue}: released the ${LOCK_LABEL} lock.`);
               else core.info(`#${issue}: ${result}.`);
             }
+
+  # With parallelAgents false, only one issue may hold the lock. The agents
+  # that took the lock can't see each other when they start together, so the
+  # later claims remove themselves here. Every run ranks the claims the same
+  # way, so one holder always remains.
+  enforce-single-lock:
+    name: Keep one agent-working lock
+    if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent-working'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The default branch's settings and scripts, never an issue's text.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - id: option
+        run: echo "parallelAgents=$(node scripts/autodev/read-option.ts parallelAgents)" >> "$GITHUB_OUTPUT"
+
+      - name: Remove this lock if another issue ranks first
+        if: steps.option.outputs.parallelAgents == 'false'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { LOCK_LABEL, findOutrankingClaim, formatYieldComment } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/agent-lock/singleLock.ts`
+            );
+            const own = context.payload.issue.number;
+
+            // Every open issue with the lock, with when it was last locked.
+            const locked = (
+              await github.paginate(github.rest.issues.listForRepo, {
+                ...context.repo, labels: LOCK_LABEL, state: 'open', per_page: 100,
+              })
+            ).filter((issue) => !issue.pull_request);
+            const claims = [];
+            for (const issue of locked) {
+              const events = await github.paginate(github.rest.issues.listEvents, {
+                ...context.repo, issue_number: issue.number, per_page: 100,
+              });
+              const times = events
+                .filter((e) => e.event === 'labeled' && e.label?.name === LOCK_LABEL)
+                .map((e) => e.created_at)
+                .sort();
+              if (times.length > 0) claims.push({ issue: issue.number, claimedAt: times.at(-1) });
+            }
+
+            const mine = claims.find((claim) => claim.issue === own);
+            if (!mine) {
+              core.info(`#${own}: no longer locked.`);
+              return;
+            }
+            const holder = findOutrankingClaim(mine, claims);
+            if (!holder) {
+              core.info(`#${own}: keeps the lock.`);
+              return;
+            }
+
+            core.notice(`#${own}: parallelAgents is false and #${holder.issue} has the lock, removing #${own}'s.`);
+            await github.rest.issues.removeLabel({ ...context.repo, issue_number: own, name: LOCK_LABEL });
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: own,
+              body: formatYieldComment(own, holder, LOCK_LABEL),
+            });
