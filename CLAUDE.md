@@ -39,6 +39,7 @@ npm run format:check # Prettier, check only
 npm test             # Vitest unit tests (added in #2)
 npm run test:e2e     # Playwright end-to-end tests (added in #3)
 npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (added in #4)
+npm run check        # every PR check in CI order, stops at the first failure: run before opening a PR
 ```
 
 ## How work flows
@@ -50,7 +51,7 @@ npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (a
 3. **Branch from `main`** using `<type>/<issue-number>-<short-slug>`:
    - `feat/12-search-box`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-storage-options`
 4. **Commit with Conventional Commits:** `feat: add search box (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
-5. **Write or update tests alongside the code** (see Testing below). Run lint and all tests before opening a PR.
+5. **Write or update tests alongside the code** (see Testing below). Run `npm run check` before opening a PR: it runs every check CI runs. Its list must match the steps in `.github/workflows/ci.yml`, so change both together.
 6. **Open a pull request** using the PR template. Put `Closes #<issue>` in the body and fill in every section, including "AI involvement". The PR title must also be a Conventional Commit, because PRs are squash-merged and the title becomes the commit on `main`. The "PR title" CI check (`.github/workflows/pr-title.yml`) enforces this; editing the title re-runs it. Pick the title's type as [Choosing the PR title type](#choosing-the-pr-title-type) says.
 7. **Never push to `main` or force-push a shared branch. Merge only as `agentMergesPrs` allows.** The hook enforces both settings (see [Merge options](docs/AUTODEV.md#merge-options)):
    - **`agentMergesPrs` is `false`:** never merge a PR. The owner reviews and merges.
