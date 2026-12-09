@@ -5,6 +5,11 @@
 # .github/workflows/dependabot-auto-merge.yml and docs/AUTODEV.md. Major
 # updates always wait for the owner's review.
 #
+# Every group takes only minor and patch updates (update-types). A grouped PR
+# counts as its biggest update, so one major update in a group would stop the
+# whole group from auto-merging. Each major update gets its own PR instead,
+# which waits for the owner. See #130.
+#
 # The cooldown makes Dependabot wait 3 days after a release before proposing
 # it, so a poisoned release is usually found and pulled first. It's always on,
 # whatever autoMergeDependabot says. It doesn't apply to security updates,
@@ -23,7 +28,8 @@ updates:
     groups:
       # TypeScript and the lint packages have peer-dependency ties
       # (typescript-eslint <-> typescript, @eslint/js <-> eslint),
-      # so they must move together in one PR.
+      # so they must move together in one PR. A major update of one of them
+      # gets its own PR, which may need the others moved by hand.
       lint-tooling:
         patterns:
           - eslint
@@ -31,9 +37,13 @@ updates:
           - eslint-config-prettier
           - typescript
           - typescript-eslint
+        # Majors get their own PRs, so this group stays auto-mergeable.
+        update-types: [minor, patch]
       # Everything else (vite, prettier, ...) in one weekly PR.
       dev-dependencies:
         dependency-type: development
+        # Majors get their own PRs, so this group stays auto-mergeable.
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /

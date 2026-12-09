@@ -169,6 +169,28 @@ describe('dependabot.yml (#98)', () => {
     expect(ecosystem(name)).toMatch(/\n {4}cooldown:\r?\n {6}default-days: 3\r?\n/);
   });
 
+  // A grouped PR counts as its biggest update, so a major in a group would
+  // keep its patch and minor updates from auto-merging (#130).
+  it('keeps major updates out of every group, so grouped PRs can auto-merge', () => {
+    const lines = dependabotConfig.split(/\r?\n/);
+    const groupsAt = lines.flatMap((line, i) => (line === '    groups:' ? [i] : []));
+    const groups = groupsAt.flatMap((start) => {
+      const end = lines.findIndex((line, i) => i > start && /^ {0,4}\S/.test(line));
+      const block = lines.slice(start + 1, end === -1 ? undefined : end);
+      const names = block.flatMap((line) => line.match(/^ {6}([\w-]+):$/)?.[1] ?? []);
+      return names.map((name) => {
+        const from = block.indexOf(`      ${name}:`);
+        const to = block.findIndex((line, i) => i > from && /^ {6}[\w-]+:$/.test(line));
+        return [name, block.slice(from, to === -1 ? undefined : to).join('\n')] as const;
+      });
+    });
+
+    expect(groups.map(([name]) => name)).toEqual(['lint-tooling', 'dev-dependencies']);
+    for (const [, group] of groups) {
+      expect(group).toMatch(/\n {8}update-types: \[minor, patch\]$/m);
+    }
+  });
+
   it('no longer says nothing auto-merges', () => {
     expect(dependabotConfig).not.toContain('Nothing auto-merges');
     expect(dependabotConfig).toContain('autoMergeDependabot');
