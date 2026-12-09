@@ -10,5 +10,6 @@
   "agentMergesReleasePr": false,
   "reopenUntickedIssues": true,
   "nudgeIssuesWithoutCheckboxes": true,
-  "deployOnMerge": true
+  "deployOnMerge": true,
+  "autoMergeDependabot": true
 }

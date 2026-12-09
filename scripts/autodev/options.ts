@@ -115,4 +115,13 @@ export const OPTIONS: readonly OptionDefinition[] = [
       'The deploy workflow deploys to GitHub Pages after CI passes on main. When false, it skips the deploy; running the workflow by hand still deploys.',
     enforcedBy: 'workflow',
   },
+  // Dependabot auto-merge (#98). The workflow reads the option from the
+  // default branch, like the switches above.
+  {
+    key: 'autoMergeDependabot',
+    default: true,
+    description:
+      "The Dependabot auto-merge workflow turns on auto-merge (squash) for Dependabot's patch and minor updates, so they merge once every required check passes. Major updates are left for the owner. When false, the workflow skips that job and every Dependabot PR waits for the owner.",
+    enforcedBy: 'workflow',
+  },
 ];

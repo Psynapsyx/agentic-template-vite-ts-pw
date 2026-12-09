@@ -1,0 +1,116 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge (squash) for Dependabot's patch and minor updates, so
+# they merge on their own once every required check passes, the dependency
+# audit included. Major updates are left for the owner. Security updates are
+# Dependabot PRs too, so a patch or minor one is auto-merged the same way.
+#
+# The autoMergeDependabot option in autodev.json (see docs/AUTODEV.md) turns
+# this off. The options job reads it from the default branch, never from the
+# PR, so a PR can't turn on auto-merge for itself.
+#
+# Why pull_request_target: a workflow that Dependabot triggers with
+# pull_request gets no Actions secrets, so it couldn't make the App token
+# below. pull_request_target runs this file as it is on the default branch,
+# with its secrets. That's only safe because nothing here checks out or runs
+# the PR's code.
+#
+# Auto-merge is turned on with the release GitHub App's token, not
+# GITHUB_TOKEN: a merge made with GITHUB_TOKEN doesn't start the push
+# workflows on main (CI, Release Please, Deploy). The App needs Workflows:
+# Read and write as well, to merge updates to .github/workflows/. App setup:
+# docs/REPO_SETTINGS.md#github-app-for-releases. "Allow auto-merge" must be on
+# in the repo's settings (docs/REPO_SETTINGS.md#other-settings).
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+# Only for reading the options and the update's metadata. The merge uses the
+# App token.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  options:
+    name: Read autodev options
+    # Only Dependabot's own PRs, from a branch in this repo. The PR's author
+    # can't be faked, unlike its branch name or title.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      autoMergeDependabot: ${{ steps.gate.outputs.autoMergeDependabot }}
+    steps:
+      # The default branch, never the PR's head: a PR mustn't be able to
+      # change the options that apply to itself.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Logs the option's value, with a notice naming it when it skips the job.
+      - id: gate
+        run: node scripts/autodev/gate-jobs.ts autoMergeDependabot 'the "Turn on auto-merge" job'
+
+  auto-merge:
+    name: Turn on auto-merge
+    needs: options
+    if: needs.options.outputs.autoMergeDependabot == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # update-type is the biggest change in the PR, so a group with one
+      # major update in it counts as major.
+      - id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Leave a major update for the owner
+        if: >-
+          steps.metadata.outputs.update-type != 'version-update:semver-patch' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-minor'
+        env:
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: echo "::notice title=Not auto-merged::This is a ${UPDATE_TYPE:-update of unknown type}, which the owner reviews and merges."
+
+      - name: Get a GitHub App token
+        id: app-token
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Workflows: write lets the merge change files in .github/workflows/,
+          # which GitHub Actions updates do.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      # GitHub merges the PR once every check the ruleset requires has passed.
+      # The PR's URL comes from the event, through env, never interpolated
+      # into the script.
+      - name: Turn on auto-merge (squash)
+        if: steps.app-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          gh pr merge --auto --squash "$PR_URL"
+          echo "Auto-merge is on for this ${UPDATE_TYPE}. It merges once the required checks pass."

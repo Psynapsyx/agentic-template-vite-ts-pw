@@ -24,7 +24,7 @@ Things that already happen on their own default to `true`, so adding the option 
 
 ## The options
 
-The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) exist; the others are planned.
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) all exist.
 
 | Option                                                   | Key                            | Default | Enforced by  | Added in                       |
 | -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
@@ -131,21 +131,38 @@ The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
 ## Workflow options
 
-These three options turn off automation that already runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All three default to `true`, which keeps the behaviour the template had before they existed.
+These four options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All four default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) is new.
 
 | Option                         | Workflow and job                                                                                        | When it's `false`                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `reopenUntickedIssues`         | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Reopen if checkboxes are unticked"    | Issues closed as completed stay closed, even with unticked checkboxes     |
 | `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                            |
 | `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys |
+| `autoMergeDependabot`          | [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml): "Turn on auto-merge"       | Every Dependabot PR waits for the owner to merge it                       |
 
-- **Where they're read from.** The issue-checklist workflow reads its options from the default branch. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. Neither ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
+- **Where they're read from.** The issue-checklist workflow reads its options from the default branch, and so does the Dependabot auto-merge workflow. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. None of them ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
 - **The log says why.** The `options` job logs each option's value. When one skips a job, it adds a notice that names the option, for example `deployOnMerge is false in autodev.json: skipping the deploy.`, which shows in the run's summary. The skipped job itself shows as skipped.
 - **Nudges already posted are left alone.** With `nudgeIssuesWithoutCheckboxes` off, the nudge job doesn't run at all, so it doesn't update or delete the nudge comments it posted before. Delete them by hand if you don't want them.
 - **A manual deploy always deploys.** Running the Deploy workflow from the Actions tab (`workflow_dispatch`) builds and deploys whatever `deployOnMerge` says, so the owner can still deploy by hand.
 - GitHub's own board workflows ("Item closed", "Item reopened") aren't covered. They're set on the board, not in this repo.
 
 The logic is in [scripts/autodev/gate.ts](../scripts/autodev/gate.ts), and its entry point is [scripts/autodev/gate-jobs.ts](../scripts/autodev/gate-jobs.ts).
+
+### Dependabot auto-merge
+
+With `autoMergeDependabot` on, [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml) turns on GitHub's auto-merge (squash) for Dependabot's **patch and minor** updates, as soon as Dependabot opens the PR. GitHub then merges it once every check the [ruleset](REPO_SETTINGS.md) requires has passed, including the dependency audit in `Lint, test and build`. A PR that fails a check stays open for the owner.
+
+- **Major updates are left for the owner.** The workflow finds the update type with [`dependabot/fetch-metadata`](https://github.com/dependabot/fetch-metadata). A grouped PR counts as its biggest update, so a group with one major update in it isn't auto-merged.
+- **It merges with the release GitHub App's token**, not `GITHUB_TOKEN`. A merge made with `GITHUB_TOKEN` doesn't start the `push` workflows on `main` (CI, Release Please, Deploy), so the update would never be tested on `main` or deployed. The App also needs Workflows: Read and write, to merge GitHub Actions updates, which change files in `.github/workflows/` (see [GitHub App for releases](REPO_SETTINGS.md#github-app-for-releases)).
+- **No release on its own.** Dependabot's PR titles start with `chore` (npm) or `ci` (GitHub Actions), so an auto-merged update isn't listed in the changelog and doesn't bump the version.
+- **Only Dependabot's own PRs.** The workflow checks the PR's author is `dependabot[bot]` and its branch is in this repo. It runs on `pull_request_target`, because a workflow Dependabot triggers with `pull_request` gets no secrets, so it couldn't get the App token. That's safe only because it never checks out or runs the PR's code.
+- **It needs two settings,** "Allow auto-merge" and Dependabot security updates (see [Other settings](REPO_SETTINGS.md#other-settings)). Without "Allow auto-merge", the workflow fails and the PR waits for the owner.
+
+**The cooldown.** Supply-chain attacks often publish a poisoned patch release of a popular package, such as the 2025 hijacks of `chalk` and `debug` and the Shai-Hulud worm. Anything merged to `main` is deployed to Pages, so a poisoned build tool could inject code into the live site. These releases are usually found and pulled within hours or days. So [dependabot.yml](../.github/dependabot.yml) sets a `cooldown` of 3 days, for npm and GitHub Actions: Dependabot doesn't propose a release until 3 days after it was published, which avoids most of these attacks. **The cooldown is always on**, whatever `autoMergeDependabot` says, and covers major updates too.
+
+**Security updates skip the cooldown.** Dependabot security updates are a separate kind of PR. They arrive as soon as an advisory is published, and the cooldown doesn't apply to them, so known security holes are still fixed fast. A patch or minor security update is auto-merged like any other.
+
+**The risk that remains.** A poisoned release that isn't found within 3 days gets through. Slow, long-planned attacks, like the `xz` backdoor, stay hidden for months, so they would get past the owner clicking merge just as they get past auto-merge: the owner doesn't read a dependency's code either. A poisoned security update would also skip the cooldown. Compared with the owner merging every update by hand, auto-merge adds little risk. Turn `autoMergeDependabot` off to review every update yourself.
 
 ## Changing an option
 

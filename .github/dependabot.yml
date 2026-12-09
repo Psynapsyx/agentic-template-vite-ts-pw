@@ -1,11 +1,22 @@
 # Dependabot version updates. See #11.
-# Nothing auto-merges: every PR goes through normal review.
+#
+# Patch and minor updates merge on their own once every required check
+# passes, while autoMergeDependabot is true in autodev.json: see
+# .github/workflows/dependabot-auto-merge.yml and docs/AUTODEV.md. Major
+# updates always wait for the owner's review.
+#
+# The cooldown makes Dependabot wait 3 days after a release before proposing
+# it, so a poisoned release is usually found and pulled first. It's always on,
+# whatever autoMergeDependabot says. It doesn't apply to security updates,
+# which still arrive as soon as an advisory is published. See #98.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 3
     commit-message:
       prefix: chore
       include: scope
@@ -28,5 +39,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 3
     commit-message:
       prefix: ci

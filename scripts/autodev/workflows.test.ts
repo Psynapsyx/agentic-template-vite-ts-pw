@@ -8,6 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import issueChecklist from '../../.github/workflows/issue-checklist.yml?raw';
 import deploy from '../../.github/workflows/deploy.yml?raw';
+import dependabotAutoMerge from '../../.github/workflows/dependabot-auto-merge.yml?raw';
+import dependabotConfig from '../../.github/dependabot.yml?raw';
 import { OPTIONS } from './options.ts';
 
 // The lines of one job, from its id under `jobs:` to the next job's id.
@@ -27,6 +29,7 @@ describe('the workflow options', () => {
       ['reopenUntickedIssues', true],
       ['nudgeIssuesWithoutCheckboxes', true],
       ['deployOnMerge', true],
+      ['autoMergeDependabot', true],
     ]);
   });
 });
@@ -89,5 +92,77 @@ describe('deploy.yml', () => {
   it('deploys and smoke tests only after the build', () => {
     expect(job(deploy, 'deploy')).toContain('needs: build');
     expect(job(deploy, 'smoke')).toContain('needs: deploy');
+  });
+});
+
+describe('dependabot-auto-merge.yml (#98)', () => {
+  const options = job(dependabotAutoMerge, 'options');
+  const autoMerge = job(dependabotAutoMerge, 'auto-merge');
+
+  it('runs in the default branch context and never checks out the PR', () => {
+    expect(dependabotAutoMerge).toMatch(/^on:\r?\n {2}pull_request_target:/m);
+    expect(dependabotAutoMerge).not.toContain('github.event.pull_request.head.sha');
+    expect(dependabotAutoMerge).not.toContain('github.head_ref');
+    expect(autoMerge).not.toContain('actions/checkout');
+  });
+
+  it("only runs for Dependabot's own PRs from this repo", () => {
+    expect(options).toContain("github.event.pull_request.user.login == 'dependabot[bot]' &&");
+    expect(options).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  });
+
+  it('reads autoMergeDependabot from the default branch', () => {
+    expect(options).toContain('ref: ${{ github.event.repository.default_branch }}');
+    expect(options).toContain(
+      `node scripts/autodev/gate-jobs.ts autoMergeDependabot 'the "Turn on auto-merge" job'`,
+    );
+    expect(options).toContain('autoMergeDependabot: ${{ steps.gate.outputs.autoMergeDependabot }}');
+  });
+
+  it('is skipped unless autoMergeDependabot is true', () => {
+    expect(autoMerge).toContain('needs: options');
+    expect(autoMerge).toMatch(/if: needs\.options\.outputs\.autoMergeDependabot == 'true'\r?\n/);
+  });
+
+  it('finds the update type with dependabot/fetch-metadata', () => {
+    expect(autoMerge).toContain('uses: dependabot/fetch-metadata@v2');
+  });
+
+  it('turns on auto-merge only for patch and minor updates', () => {
+    const appToken = autoMerge.slice(autoMerge.indexOf('id: app-token'));
+    expect(appToken).toMatch(
+      /if: >-\r?\n\s+steps\.metadata\.outputs\.update-type == 'version-update:semver-patch' \|\|\r?\n\s+steps\.metadata\.outputs\.update-type == 'version-update:semver-minor'\r?\n/,
+    );
+    expect(autoMerge).toContain("if: steps.app-token.outcome == 'success'");
+    expect(autoMerge).not.toContain('semver-major');
+  });
+
+  it('squash-merges with the release App token, not GITHUB_TOKEN', () => {
+    expect(autoMerge).toContain('uses: actions/create-github-app-token@v3');
+    expect(autoMerge).toContain('client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}');
+    expect(autoMerge).toContain('GH_TOKEN: ${{ steps.app-token.outputs.token }}');
+    expect(autoMerge).toContain('gh pr merge --auto --squash "$PR_URL"');
+    expect(autoMerge).not.toMatch(/GH_TOKEN: \$\{\{ (secrets\.GITHUB_TOKEN|github\.token) \}\}/);
+  });
+
+  it('never bypasses the required checks', () => {
+    expect(dependabotAutoMerge).not.toContain('--admin');
+  });
+});
+
+describe('dependabot.yml (#98)', () => {
+  // The lines of one update entry, from its package-ecosystem to the next.
+  function ecosystem(name: string): string {
+    const entries = dependabotConfig.split(/^ {2}- /m);
+    return entries.find((entry) => entry.startsWith(`package-ecosystem: ${name}`)) ?? '';
+  }
+
+  it.each([['npm'], ['github-actions']])('%s updates wait 3 days after a release', (name) => {
+    expect(ecosystem(name)).toMatch(/\n {4}cooldown:\r?\n {6}default-days: 3\r?\n/);
+  });
+
+  it('no longer says nothing auto-merges', () => {
+    expect(dependabotConfig).not.toContain('Nothing auto-merges');
+    expect(dependabotConfig).toContain('autoMergeDependabot');
   });
 });
