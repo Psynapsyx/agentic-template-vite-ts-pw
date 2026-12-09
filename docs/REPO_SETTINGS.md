@@ -4,7 +4,7 @@ Some of the rules this project relies on live in GitHub's repository settings, n
 made from this one as a template (#77) does **not** copy them, so they're written down here to be
 repeated by hand.
 
-Current as of #62. If you change a setting on GitHub, update this file in the same PR.
+Current as of #98. If you change a setting on GitHub, update this file in the same PR.
 
 ## Ruleset: Protect main
 
@@ -99,18 +99,29 @@ the release branch after every merge to `main`, so a manual run soon goes stale.
 
    <!-- TODO(template): an App name for your repo. -->
 
-   | Setting                   | Value                                                           |
-   | ------------------------- | --------------------------------------------------------------- |
-   | GitHub App name           | Any unique name, e.g. `agentic-template-vite-ts-pw-releases`    |
-   | Homepage URL              | The repo URL                                                    |
-   | Webhook > Active          | **Off** (the App is only used to make tokens)                   |
-   | Repository permissions    | **Contents: Read and write**, **Pull requests: Read and write** |
-   | Everything else           | No access (Metadata: Read-only is added automatically)          |
-   | Where can it be installed | **Only on this account**                                        |
+   | Setting                   | Value                                                             |
+   | ------------------------- | ----------------------------------------------------------------- |
+   | GitHub App name           | Any unique name, e.g. `agentic-template-vite-ts-pw-releases`      |
+   | Homepage URL              | The repo URL                                                      |
+   | Webhook > Active          | **Off** (the App is only used to make tokens)                     |
+   | Repository permissions    | **Contents**, **Pull requests** and **Workflows**: Read and write |
+   | Everything else           | No access (Metadata: Read-only is added automatically)            |
+   | Where can it be installed | **Only on this account**                                          |
 
 3. Click **Create GitHub App**. On the App's **General** page, copy the **Client ID**, then under
    **Private keys** click **Generate a private key**. A `.pem` file downloads.
 4. **Install App** (left sidebar) > **Install** > **Only select repositories** > pick this repo only.
+
+The [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge) workflow uses the same App to turn on
+auto-merge. Its merges then start the `push` workflows on `main`, which a merge made with
+`GITHUB_TOKEN` wouldn't. **Workflows** is only needed for that: a GitHub Actions update changes files
+in `.github/workflows/`, and an App can't merge that without it. Release Please doesn't ask for it.
+
+**Adding Workflows to an App you already made:** on the App's page, **Permissions & events >
+Repository permissions > Workflows: Read and write > Save changes**. Then, as the owner of the
+account the App is installed on, accept the new permission: **Settings > Applications > Installed
+GitHub Apps >** the App **> Configure**, and click **Review request** in the banner. Until then, the
+auto-merge workflow fails to get a token and Dependabot PRs wait for the owner.
 
 ### Give the workflow the App's details
 
@@ -146,7 +157,7 @@ PR title check should start on that PR on their own.
 | Allow squash merging                          | On, with **Default commit message: Pull request title** |
 | Allow rebase merging                          | Off                                                     |
 | Automatically delete head branches            | On                                                      |
-| Allow auto-merge                              | Off                                                     |
+| Allow auto-merge                              | **On**                                                  |
 | Always suggest updating pull request branches | On                                                      |
 
 **Why "Always suggest updating" is on:** by default GitHub only shows a PR's **Update branch**
@@ -154,6 +165,28 @@ button when branches must be up to date before merging. The `Protect main` rules
 (see "Why these values" above), so without this setting the button is hidden. **Update branch** is
 how a stale PR gets the latest `main`. That includes the Release PR, which release-please only
 rebuilds when a merge changes the changelog (a `ci:` or `docs:` commit doesn't).
+
+**Why "Allow auto-merge" is on:** the [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge)
+workflow turns on auto-merge for Dependabot's patch and minor updates, and GitHub refuses unless the
+repo allows it. It only lets a PR merge once every required check has passed; it doesn't bypass the
+ruleset. To turn it on: **Settings > General > Pull Requests > Allow auto-merge**, tick the box (it
+saves on its own). Check with `gh api repos/OWNER/REPO --jq .allow_auto_merge`, which should print
+`true`.
+
+**Settings > Advanced Security > Dependabot**
+
+| Setting                     | Value  |
+| --------------------------- | ------ |
+| Dependabot alerts           | **On** |
+| Dependabot security updates | **On** |
+
+Security updates are PRs Dependabot opens as soon as an advisory is published for a dependency,
+whatever the version updates in `.github/dependabot.yml` say. The 3-day cooldown doesn't apply to
+them, so known security holes are fixed fast (see
+[Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge)). To turn them on: **Settings > Advanced
+Security**, under **Dependabot**, click **Enable** next to **Dependabot alerts**, then next to
+**Dependabot security updates**. Check with `gh api repos/OWNER/REPO/automated-security-fixes`, which
+should print `"enabled":true`.
 
 **Settings > Actions > General > Workflow permissions**
 

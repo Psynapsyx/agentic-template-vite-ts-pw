@@ -50,6 +50,7 @@ const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
   reopenUntickedIssues: true,
   nudgeIssuesWithoutCheckboxes: true,
   deployOnMerge: true,
+  autoMergeDependabot: true,
 };
 
 describe('the committed settings in autodev.json (#113)', () => {
@@ -403,5 +404,29 @@ describe('the workflow options (#97)', () => {
   it('says where each workflow reads its options from', () => {
     expect(workflowOptions).toContain('reads its options from the default branch');
     expect(workflowOptions).toContain('from the commit being deployed');
+  });
+});
+
+describe('Dependabot auto-merge (#98)', () => {
+  // A "### " section inside "Workflow options".
+  const workflowOptions = section(autodevDoc, 'Workflow options');
+  const heading = '\n### Dependabot auto-merge\n';
+  const dependabot = workflowOptions.slice(Math.max(0, workflowOptions.indexOf(heading)));
+
+  it('has its own section under "Workflow options"', () => {
+    expect(workflowOptions).toContain(heading);
+  });
+
+  it('describes the option, the cooldown, the security-update exception and the risk that remains', () => {
+    expect(dependabot).toContain('`autoMergeDependabot`');
+    expect(dependabot).toContain('**The cooldown.**');
+    expect(dependabot).toContain('**The cooldown is always on**');
+    expect(dependabot).toContain('**Security updates skip the cooldown.**');
+    expect(dependabot).toContain('**The risk that remains.**');
+  });
+
+  it('says major updates are left for the owner and why the App token is used', () => {
+    expect(dependabot).toContain('**Major updates are left for the owner.**');
+    expect(dependabot).toContain("**It merges with the release GitHub App's token**");
   });
 });
