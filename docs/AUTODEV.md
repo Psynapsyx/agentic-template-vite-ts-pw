@@ -8,6 +8,7 @@ This page covers:
 - [The options](#the-options)
 - [Agent behaviour options](#agent-behaviour-options)
 - [Merge options](#merge-options)
+- [Workflow options](#workflow-options)
 - [Changing an option](#changing-an-option)
 - [What enforces an option](#what-enforces-an-option)
 - [Reading an option in a workflow](#reading-an-option-in-a-workflow)
@@ -23,7 +24,7 @@ Things that already happen on their own default to `true`, so adding the option 
 
 ## The options
 
-The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options) and the [merge options](#merge-options) exist; the others are planned.
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) exist; the others are planned.
 
 | Option                                                   | Key                            | Default | Enforced by  | Added in                       |
 | -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
@@ -128,6 +129,24 @@ The hook's [limits](#limits) apply here too: an agent could still merge through 
 
 The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
+## Workflow options
+
+These three options turn off automation that already runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All three default to `true`, which keeps the behaviour the template had before they existed.
+
+| Option                         | Workflow and job                                                                                        | When it's `false`                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `reopenUntickedIssues`         | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Reopen if checkboxes are unticked"    | Issues closed as completed stay closed, even with unticked checkboxes     |
+| `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                            |
+| `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys |
+
+- **Where they're read from.** The issue-checklist workflow reads its options from the default branch. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. Neither ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
+- **The log says why.** The `options` job logs each option's value. When one skips a job, it adds a notice that names the option, for example `deployOnMerge is false in autodev.json: skipping the deploy.`, which shows in the run's summary. The skipped job itself shows as skipped.
+- **Nudges already posted are left alone.** With `nudgeIssuesWithoutCheckboxes` off, the nudge job doesn't run at all, so it doesn't update or delete the nudge comments it posted before. Delete them by hand if you don't want them.
+- **A manual deploy always deploys.** Running the Deploy workflow from the Actions tab (`workflow_dispatch`) builds and deploys whatever `deployOnMerge` says, so the owner can still deploy by hand.
+- GitHub's own board workflows ("Item closed", "Item reopened") aren't covered. They're set on the board, not in this repo.
+
+The logic is in [scripts/autodev/gate.ts](../scripts/autodev/gate.ts), and its entry point is [scripts/autodev/gate-jobs.ts](../scripts/autodev/gate-jobs.ts).
+
 ## Changing an option
 
 Edit `autodev.json` at the repo root and set the key to `true` or `false`:
@@ -143,7 +162,7 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 - **Update the test's table in the same PR.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) pins the value of every option in `autodev.json`, and the test fails when the two differ, naming the option. So changing a committed setting takes two edits: `autodev.json` and the table. That's on purpose: these are guardrails, so changing one should be deliberate and easy to see in review. The test also fails if the file is missing an option, has a key that isn't one, or has a value that isn't `true` or `false`.
 - The `$schema` line gives editors autocomplete and validation from [autodev.schema.json](../autodev.schema.json).
 - An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
-- Change it through a PR like any other file. Workflows read the options from the default branch, so a change takes effect once it's merged, not while it's in the PR.
+- Change it through a PR like any other file. Workflows read the options from the default branch, or from the commit being deployed, so a change takes effect once it's merged, not while it's in the PR.
 - Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
 
 ### Trying an option locally: `autodev.local.json`
@@ -176,13 +195,15 @@ Each option takes effect in one of three ways. They're not equally strong.
 
 ## Reading an option in a workflow
 
-[scripts/autodev/read-option.ts](../scripts/autodev/read-option.ts) prints one option's value, `true` or `false`. It exits with an error if `autodev.json` is invalid or the option doesn't exist, so a typo fails the job instead of reading as `false`.
+[scripts/autodev/gate-jobs.ts](../scripts/autodev/gate-jobs.ts) reads options for a workflow. It takes pairs of an option and what the option gates, in words for the log. For each one, it writes `<option>=true` or `<option>=false` to the step's outputs and logs whether the gated job runs or is skipped, with a notice naming the option when it's skipped. It exits with an error if `autodev.json` is invalid or an option doesn't exist, so a typo fails the job instead of skipping it.
 
 ```sh
-node scripts/autodev/read-option.ts deployOnMerge
+node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'
 ```
 
-**Read the options from the default branch, or from the commit being deployed, never from a PR's head.** If a workflow read `autodev.json` from the PR it runs on, the PR could change the options that apply to itself, for example turning on auto-merge for its own merge. So read the option in a job of its own that checks out a trusted ref, and gate the real job on its output:
+[scripts/autodev/read-option.ts](../scripts/autodev/read-option.ts) just prints one option's value, `true` or `false`, for anything else a script needs. Both ignore `autodev.local.json`.
+
+**Read the options from the default branch, or from the commit being deployed, never from a PR's head.** If a workflow read `autodev.json` from the PR it runs on, the PR could change the options that apply to itself, for example turning on auto-merge for its own merge. So read the options in a job of their own that checks out a trusted ref, and gate the real job on its output:
 
 ```yaml
 jobs:
@@ -191,7 +212,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      deploy: ${{ steps.read.outputs.deploy }}
+      deployOnMerge: ${{ steps.gate.outputs.deployOnMerge }}
     steps:
       # The default branch, never the PR's head: a PR mustn't be able to change
       # the options that apply to itself. For a deploy, use the commit being
@@ -210,20 +231,16 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Assign first, so a read error fails the step (bash -e doesn't catch
-      # errors inside an echo argument).
-      - id: read
-        run: |
-          value=$(node scripts/autodev/read-option.ts deployOnMerge)
-          echo "deploy=$value" >> "$GITHUB_OUTPUT"
+      - id: gate
+        run: node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'
 
   deploy:
     needs: options
-    if: needs.options.outputs.deploy == 'true'
+    if: needs.options.outputs.deployOnMerge == 'true'
     # ...
 ```
 
-Outputs are strings, so compare with `'true'`, not `true`.
+Outputs are strings, so compare with `'true'`, not `true`. Jobs that `need` the gated job are skipped with it. If the gated job has a condition of its own, join it with `&&` and wrap it in brackets if it uses `||`, so the option can't be bypassed.
 
 ## The hook
 
@@ -279,7 +296,7 @@ Each follow-up issue that adds an option:
 2. Adds the matching property to [autodev.schema.json](../autodev.schema.json): `"type": "boolean"`, the same `default` and the same `description`. A unit test fails if the two disagree.
 3. Makes the option take effect:
    - **hook:** adds a rule with `option: '<key>'` to `RULES` in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts), with unit tests for the commands it blocks and similar ones it allows.
-   - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow).
+   - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow), and adds the wiring to [scripts/autodev/workflows.test.ts](../scripts/autodev/workflows.test.ts).
    - **instructions:** updates [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) to say what to do when the option is on and when it's off.
 4. Adds the key to `autodev.json` and to `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts), both set to its default. The test fails until both list it.
 5. Updates [the options table](#the-options) above if anything changed.

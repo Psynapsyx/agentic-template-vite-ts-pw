@@ -25,5 +25,9 @@
   "include": ["src", "e2e", "scripts"],
   // Node entry points: they use Node built-ins, and the project has no
   // @types/node (see git-commit.ts). Their logic is in checked modules.
-  "exclude": ["scripts/autodev/hook.ts", "scripts/autodev/read-option.ts"]
+  "exclude": [
+    "scripts/autodev/hook.ts",
+    "scripts/autodev/read-option.ts",
+    "scripts/autodev/gate-jobs.ts"
+  ]
 }

@@ -16,6 +16,7 @@ import spikeTemplate from '../../.github/ISSUE_TEMPLATE/spike.yml?raw';
 import setupLabels from '../setup-labels.ps1?raw';
 import gitignore from '../../.gitignore?raw';
 import readOptionScript from './read-option.ts?raw';
+import gateJobsScript from './gate-jobs.ts?raw';
 import hookScript from './hook.ts?raw';
 import { OPTIONS } from './options.ts';
 
@@ -46,6 +47,9 @@ const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
   parallelAgents: false,
   agentMergesPrs: false,
   agentMergesReleasePr: false,
+  reopenUntickedIssues: true,
+  nudgeIssuesWithoutCheckboxes: true,
+  deployOnMerge: true,
 };
 
 describe('the committed settings in autodev.json (#113)', () => {
@@ -326,6 +330,11 @@ describe('the local override file, autodev.local.json (#112)', () => {
     expect(readOptionScript).toContain('parseConfig(text)');
   });
 
+  it('is never read by gate-jobs.ts, which workflows use', () => {
+    expect(gateJobsScript).not.toMatch(/LOCAL_CONFIG_FILE|loadConfig\(/);
+    expect(gateJobsScript).toContain('parseConfig(text)');
+  });
+
   it.each([
     ['CLAUDE.md', claudeMd],
     ['/work-issue', workIssue],
@@ -369,5 +378,30 @@ describe('merging right after a push (#115)', () => {
     expect(conditions).toContain('`-f sha=<SHA>`');
     expect(conditions).toContain('rules/branches/<base>');
     expect(conditions).toContain("A required check that hasn't reported");
+  });
+});
+
+describe('the workflow options (#97)', () => {
+  const workflowOptions = section(autodevDoc, 'Workflow options');
+
+  it.each(OPTIONS.filter((option) => option.enforcedBy === 'workflow').map((o) => [o.key]))(
+    '%s is described under "Workflow options"',
+    (key) => {
+      expect(workflowOptions).toContain(`| \`${key}\``);
+    },
+  );
+
+  it('says nudges already posted are left alone when the nudge is off', () => {
+    expect(workflowOptions).toContain('**Nudges already posted are left alone.**');
+  });
+
+  it('says a manual deploy always deploys', () => {
+    expect(workflowOptions).toContain('**A manual deploy always deploys.**');
+    expect(workflowOptions).toContain('`workflow_dispatch`');
+  });
+
+  it('says where each workflow reads its options from', () => {
+    expect(workflowOptions).toContain('reads its options from the default branch');
+    expect(workflowOptions).toContain('from the commit being deployed');
   });
 });
