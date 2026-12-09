@@ -99,16 +99,25 @@ describe('dependabot-auto-merge.yml (#98)', () => {
   const options = job(dependabotAutoMerge, 'options');
   const autoMerge = job(dependabotAutoMerge, 'auto-merge');
 
-  it('runs in the default branch context and never checks out the PR', () => {
-    expect(dependabotAutoMerge).toMatch(/^on:\r?\n {2}pull_request_target:/m);
+  // GitHub blocks pull_request_target on public repos by default: the first
+  // runs ended in "startup failure" (#98).
+  it('runs on pull_request, not pull_request_target, and never checks out the PR', () => {
+    expect(dependabotAutoMerge).toMatch(/^on:\r?\n {2}pull_request:/m);
+    expect(dependabotAutoMerge).not.toMatch(/^ {2}pull_request_target:/m);
     expect(dependabotAutoMerge).not.toContain('github.event.pull_request.head.sha');
     expect(dependabotAutoMerge).not.toContain('github.head_ref');
     expect(autoMerge).not.toContain('actions/checkout');
   });
 
-  it("only runs for Dependabot's own PRs from this repo", () => {
+  it("only runs for Dependabot's own PRs from this repo, when Dependabot triggered the run", () => {
     expect(options).toContain("github.event.pull_request.user.login == 'dependabot[bot]' &&");
+    expect(options).toContain("github.actor == 'dependabot[bot]' &&");
     expect(options).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  });
+
+  it('gets the App details from Dependabot secrets, the only secrets its runs can read', () => {
+    expect(autoMerge).toContain('client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}');
+    expect(autoMerge).toContain('private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}');
   });
 
   it('reads autoMergeDependabot from the default branch', () => {
@@ -139,7 +148,6 @@ describe('dependabot-auto-merge.yml (#98)', () => {
 
   it('squash-merges with the release App token, not GITHUB_TOKEN', () => {
     expect(autoMerge).toContain('uses: actions/create-github-app-token@v3');
-    expect(autoMerge).toContain('client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}');
     expect(autoMerge).toContain('GH_TOKEN: ${{ steps.app-token.outputs.token }}');
     expect(autoMerge).toContain('gh pr merge --auto --squash "$PR_URL"');
     expect(autoMerge).not.toMatch(/GH_TOKEN: \$\{\{ (secrets\.GITHUB_TOKEN|github\.token) \}\}/);

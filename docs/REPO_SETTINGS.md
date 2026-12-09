@@ -123,7 +123,7 @@ account the App is installed on, accept the new permission: **Settings > Applica
 GitHub Apps >** the App **> Configure**, and click **Review request** in the banner. Until then, the
 auto-merge workflow fails to get a token and Dependabot PRs wait for the owner.
 
-### Give the workflow the App's details
+### Give the workflows the App's details
 
 In the repo, under **Settings > Secrets and variables > Actions**:
 
@@ -139,13 +139,37 @@ gh variable set RELEASE_APP_CLIENT_ID --body "<client id>"
 gh secret set RELEASE_APP_PRIVATE_KEY < path/to/private-key.pem
 ```
 
-Then delete the downloaded `.pem` file. If the key leaks, delete it on the App's page and generate a
+Then add the same two values as Dependabot secrets (next section), and delete the downloaded `.pem`
+file. If the key leaks, delete it on the App's page and generate a
 new one. Until both values are set, the Release Please workflow fails on every push to `main`. Nothing
 else is affected.
 
 To check the setup, run **Actions > Release Please > Run workflow**. It should pass. If there's a
 `feat:` or `fix:` commit since the last release, it opens or updates the Release PR, and CI and the
 PR title check should start on that PR on their own.
+
+### Dependabot secrets
+
+The [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge) workflow runs when Dependabot opens or
+updates a PR, and GitHub gives those runs only **Dependabot** secrets: not Actions secrets, and not
+Actions variables. So it needs its own copy of the App's details. Under **Settings > Secrets and
+variables > Dependabot > New repository secret**, add:
+
+| Name                      | Value                                                        |
+| ------------------------- | ------------------------------------------------------------ |
+| `RELEASE_APP_CLIENT_ID`   | The App's Client ID (starts with `Iv`)                       |
+| `RELEASE_APP_PRIVATE_KEY` | The whole contents of the `.pem` file, header lines included |
+
+Or with the GitHub CLI, from the repo root:
+
+```sh
+gh secret set RELEASE_APP_CLIENT_ID --app dependabot --body "<client id>"
+gh secret set RELEASE_APP_PRIVATE_KEY --app dependabot < path/to/private-key.pem
+```
+
+The client ID isn't secret, but Dependabot runs can't read variables, so it's a secret here. If you
+generate a new private key, update it in both places. Until both are set, the auto-merge workflow
+fails to get a token, and Dependabot PRs wait for the owner.
 
 ## Other settings
 
