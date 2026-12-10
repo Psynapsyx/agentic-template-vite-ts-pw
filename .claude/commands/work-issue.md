@@ -31,7 +31,7 @@ If `parallelAgents` is `true`, other agents may be working in this repo at the s
 
 ## 3. Board status: "In progress"
 
-If `agentMovesBoardStatus` is `true`, move the issue to "In progress" (see "Board status" below). If it's `false`, don't touch the board; tell the owner they may want to move the issue to "In progress".
+The board-status workflow (`.github/workflows/board-status.yml`) moves the issue to "In progress" by itself when you add the `agent-working` label in step 2, if `agentMovesBoardStatus` is `true`. If you can run `gh project` (see "Board status" below), you may move it too; doing both is harmless. If that call is blocked ("GitHub GraphQL is not available"), skip it: the workflow does the move. If the option is `false`, don't touch the board; tell the owner they may want to move the issue to "In progress".
 
 ## 4. Check for earlier work
 
@@ -88,7 +88,7 @@ Commit, push and open a PR using the template, with every section filled in. Its
 
 Once the PR is open:
 
-1. If `agentMovesBoardStatus` is `true`, move the issue to "In review". If it's `false`, tell the owner they may want to.
+1. If `agentMovesBoardStatus` is `true`, the board-status workflow moves the issue to "In review" when the PR opens. You may also move it with `gh project` (see "Board status"); if that is blocked, skip it. If it's `false`, tell the owner they may want to.
 2. Keep the lock: don't remove `agent-working`. The agent-lock workflow removes it when the PR is merged or closed (see step 2).
 3. Follow up on the PR as "Fixing your own PR" in CLAUDE.md describes, depending on `agentFixesOwnPrs`. Start by watching its checks with `gh pr checks <PR number> --watch`.
 4. Merge it or leave it for the owner, as "Merging your own PR" below says.
@@ -152,4 +152,4 @@ The board is the one linked as "Board" in the Project section of `CLAUDE.md`, wi
 3. Set the status:
    `gh project item-edit --id <item ID> --project-id <project ID> --field-id <Status field ID> --single-select-option-id <option ID>`
 
-If a board update fails, say so and carry on with the work. Don't move the issue to "Done"; GitHub does that when the PR is merged.
+These `gh project` commands use GraphQL, which cloud sessions can't call. The board-status workflow makes the same moves, so from a cloud session skip them. If a board update fails, say so and carry on with the work. Don't move the issue to "Done"; GitHub does that when the PR is merged.

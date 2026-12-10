@@ -35,7 +35,7 @@ The options are added by follow-up issues, one group at a time. **An option exis
 | Deploy to Pages after merges to `main`                   | `deployOnMerge`                | `true`  | workflow     | workflow switches              |
 | Auto-merge Dependabot patch and minor updates            | `autoMergeDependabot`          | `true`  | workflow     | Dependabot auto-merge          |
 | Agent ticks issue checkboxes                             | `agentTicksCheckboxes`         | `true`  | instructions | agent behaviour in /work-issue |
-| Agent moves board status                                 | `agentMovesBoardStatus`        | `true`  | instructions | agent behaviour in /work-issue |
+| Move issues on the board                                 | `agentMovesBoardStatus`        | `true`  | workflow     | board status workflow          |
 | Skip plan approval in `/work-issue`                      | `skipPlanApproval`             | `true`  | instructions | agent behaviour in /work-issue |
 | Agent creates issues                                     | `agentCreatesIssues`           | `true`  | instructions | agent behaviour in /work-issue |
 | Agent fixes its own PR's CI failures and review comments | `agentFixesOwnPrs`             | `true`  | instructions | agent behaviour in /work-issue |
@@ -49,14 +49,13 @@ These six options change how agents work an issue. **They're enforced by instruc
 
 Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
 
-| Option                  | Default | When it's `true`                                                                                             | When it's `false`                                                                                   |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `agentTicksCheckboxes`  | `true`  | Agents tick issue checkboxes they've verified, in any type of issue, and list how each was checked in the PR | Agents leave boxes alone, and list in the PR the items they believe are done, for the owner to tick |
-| `agentMovesBoardStatus` | `true`  | `/work-issue` moves the issue to "In progress" and "In review"                                               | The agent says which status moves the owner may want to make                                        |
-| `skipPlanApproval`      | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
-| `agentCreatesIssues`    | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
-| `agentFixesOwnPrs`      | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
-| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
+| Option                 | Default | When it's `true`                                                                                             | When it's `false`                                                                                   |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `agentTicksCheckboxes` | `true`  | Agents tick issue checkboxes they've verified, in any type of issue, and list how each was checked in the PR | Agents leave boxes alone, and list in the PR the items they believe are done, for the owner to tick |
+| `skipPlanApproval`     | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
+| `agentCreatesIssues`   | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
+| `agentFixesOwnPrs`     | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
+| `parallelAgents`       | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
 
 The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
 
@@ -131,7 +130,7 @@ The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
 ## Workflow options
 
-These four options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All four default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) is new.
+These five options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All five default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) and the [board status workflow](#board-status-workflow) are new.
 
 | Option                         | Workflow and job                                                                                        | When it's `false`                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -139,6 +138,7 @@ These four options turn off automation that runs on its own. **Workflows enforce
 | `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                            |
 | `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys |
 | `autoMergeDependabot`          | [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml): "Turn on auto-merge"       | Every Dependabot PR waits for the owner to merge it                       |
+| `agentMovesBoardStatus`        | [board-status.yml](../.github/workflows/board-status.yml): "Move the board card"                        | No issue is moved on the board; the owner moves them                      |
 
 - **Where they're read from.** The issue-checklist workflow reads its options from the default branch, and so does the Dependabot auto-merge workflow. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. None of them ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
 - **The log says why.** The `options` job logs each option's value. When one skips a job, it adds a notice that names the option, for example `deployOnMerge is false in autodev.json: skipping the deploy.`, which shows in the run's summary. The skipped job itself shows as skipped.
@@ -147,6 +147,18 @@ These four options turn off automation that runs on its own. **Workflows enforce
 - GitHub's own board workflows ("Item closed", "Item reopened") aren't covered. They're set on the board, not in this repo.
 
 The logic is in [scripts/autodev/gate.ts](../scripts/autodev/gate.ts), and its entry point is [scripts/autodev/gate-jobs.ts](../scripts/autodev/gate-jobs.ts).
+
+### Board status workflow
+
+[board-status.yml](../.github/workflows/board-status.yml) moves issues on the project board, so no agent needs `gh project`. Its GraphQL calls are blocked in cloud agent sessions, and a workflow isn't blocked.
+
+- **"In progress"** when an issue gets the `agent-working` label.
+- **"In review"** when a PR that closes an issue is opened, reopened or marked ready. It finds the issues the way the [agent-lock workflow](../.github/workflows/agent-lock.yml) does: the ones the PR's body closes, the one in its branch name and the one at the end of its title.
+- **"Done"** is still GitHub's own board workflow, when the PR is merged.
+- **The board** is the one linked as "Board:" in [CLAUDE.md](../CLAUDE.md), read from the default branch.
+- **It needs a token.** `GITHUB_TOKEN` can't edit a project, so the workflow uses a `BOARD_TOKEN` secret: a classic personal access token with the `project` and `repo` scopes, which GitHub recommends for a user-owned board. The release GitHub App doesn't fit: GitHub documents App tokens for organization projects only. See [Board token](REPO_SETTINGS.md#board-token). Without the secret the run warns and moves nothing.
+- **Fork PRs never move anything.** The workflow ignores PRs from forks, which get no secrets.
+- **`/work-issue` still tries `gh project`** as a fallback. Moving a card twice is harmless, and when its GraphQL call is blocked, the agent skips the move and carries on, since the workflow does it.
 
 ### Dependabot auto-merge
 

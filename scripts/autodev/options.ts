@@ -46,8 +46,8 @@ export const OPTIONS: readonly OptionDefinition[] = [
     key: 'agentMovesBoardStatus',
     default: true,
     description:
-      '/work-issue moves issues to "In progress" and "In review" on the project board. When false, the agent says which moves the owner may want to make.',
-    enforcedBy: 'instructions',
+      'A workflow moves issues to "In progress" and "In review" on the project board. When false, nothing moves them, and /work-issue says which moves the owner may want to make.',
+    enforcedBy: 'workflow',
   },
   {
     key: 'skipPlanApproval',

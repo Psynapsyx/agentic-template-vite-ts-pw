@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import issueChecklist from '../../.github/workflows/issue-checklist.yml?raw';
 import deploy from '../../.github/workflows/deploy.yml?raw';
 import dependabotAutoMerge from '../../.github/workflows/dependabot-auto-merge.yml?raw';
+import boardStatus from '../../.github/workflows/board-status.yml?raw';
 import dependabotConfig from '../../.github/dependabot.yml?raw';
 import { OPTIONS } from './options.ts';
 
@@ -26,6 +27,7 @@ describe('the workflow options', () => {
     expect(
       OPTIONS.filter((option) => option.enforcedBy === 'workflow').map((o) => [o.key, o.default]),
     ).toEqual([
+      ['agentMovesBoardStatus', true],
       ['reopenUntickedIssues', true],
       ['nudgeIssuesWithoutCheckboxes', true],
       ['deployOnMerge', true],
@@ -194,5 +196,37 @@ describe('dependabot.yml (#98)', () => {
   it('no longer says nothing auto-merges', () => {
     expect(dependabotConfig).not.toContain('Nothing auto-merges');
     expect(dependabotConfig).toContain('autoMergeDependabot');
+  });
+});
+
+describe('board-status.yml', () => {
+  const options = job(boardStatus, 'options');
+  const move = job(boardStatus, 'move');
+
+  it('reads agentMovesBoardStatus from the default branch', () => {
+    expect(options).toContain('ref: ${{ github.event.repository.default_branch }}');
+    expect(options).toContain(
+      "node scripts/autodev/gate-jobs.ts agentMovesBoardStatus 'the board moves'",
+    );
+    expect(options).toContain(
+      'agentMovesBoardStatus: ${{ steps.gate.outputs.agentMovesBoardStatus }}',
+    );
+  });
+
+  it('moves the card only when the option is true', () => {
+    expect(move).toContain('needs: options');
+    expect(move).toContain("needs.options.outputs.agentMovesBoardStatus == 'true'");
+  });
+
+  it('only reacts to the agent-working label and to PRs from this repo', () => {
+    expect(options).toContain("github.event.label.name == 'agent-working'");
+    expect(options).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  });
+
+  it('uses the BOARD_TOKEN secret, and warns instead of failing when it is missing', () => {
+    expect(move).toContain('BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}');
+    expect(move).toContain('github-token: ${{ secrets.BOARD_TOKEN }}');
+    expect(move).toContain("if: env.BOARD_TOKEN == ''");
+    expect(move).toContain('::warning::');
   });
 });
