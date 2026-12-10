@@ -16,6 +16,7 @@ Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-
 
 ### Done when
 
+- [ ] `npm run autodev:defaults` has been run and its result committed, so `autodev.json` starts at the template's defaults (the template repo's own values may differ on purpose)
 - [ ] Every placeholder in the [Placeholders table](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#placeholders) is filled in, and `git grep "TODO(template)"` finds nothing
 - [ ] The release files are reset: `version` in `package.json` is `0.1.0` (and `package-lock.json` matches), `CHANGELOG.md` is deleted, and `.release-please-manifest.json` is `{}`
 - [ ] `.template-version` is removed from `extra-files` in `release-please-config.json` and from the release-please files listed in `CLAUDE.md`, and still holds the template version this repo was made from
@@ -26,5 +27,5 @@ Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-
 - [ ] The release GitHub App is installed on this repo, and the `RELEASE_APP_CLIENT_ID` variable and `RELEASE_APP_PRIVATE_KEY` secret are set
 - [ ] The other settings in `docs/REPO_SETTINGS.md` are applied
 - [ ] `autodev.json` is reviewed, and each option is set the way this project wants it (see `docs/AUTODEV.md`)
-- [ ] The README's "Using this template" section is replaced with one line saying which template version this repo was made from, with a link to the template, and `docs/examples/setup-project.md` and `scripts/template/` are deleted
+- [ ] The README's "Using this template" section is replaced with one line saying which template version this repo was made from, with a link to the template, and `docs/examples/setup-project.md`, `scripts/template/`, `.github/workflows/release-autodev-defaults.yml` and the "Autodev options at defaults" step in `.github/workflows/ci.yml` are deleted
 - [ ] CI is green, the site is live on this repo's GitHub Pages URL, and the first Release PR proposes `0.1.0`

@@ -10,6 +10,7 @@ This page covers:
 - [Merge options](#merge-options)
 - [Workflow options](#workflow-options)
 - [Changing an option](#changing-an-option)
+- [Resetting to the defaults](#resetting-to-the-defaults)
 - [What enforces an option](#what-enforces-an-option)
 - [Reading an option in a workflow](#reading-an-option-in-a-workflow)
 - [The hook](#the-hook)
@@ -196,7 +197,16 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 - Change it through a PR like any other file. Workflows read the options from the default branch, or from the commit being deployed, so a change takes effect once it's merged, not while it's in the PR.
 - Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
 - **There are no local overrides.** A gitignored override file used to exist. It changed rules without any visible change, and cloud agent sessions couldn't see it, so it was removed. To change an option, commit a change to `autodev.json`, so the change is visible and reviewed.
-- **The template's defaults and this repo's values can differ on purpose.** The defaults in [options.ts](../scripts/autodev/options.ts) and this document are what a project made from the template starts with. This repo's own `autodev.json` sets `agentMergesPrs` to `true`, while the template default is `false`. Projects made from the template, and releases of it, must ship with `agentMergesPrs` back at `false`: that reset is tracked in #78 (spinoff) and #140 (release).
+- **The template's defaults and this repo's values can differ on purpose.** The defaults in [options.ts](../scripts/autodev/options.ts) and this document are what a project made from the template starts with. This repo's own `autodev.json` sets `agentMergesPrs` to `true`, while the template default is `false`. Releases of the template, and projects made from it, must carry the defaults. That is automatic: see the next section.
+
+## Resetting to the defaults
+
+`npm run autodev:defaults` rewrites `autodev.json` so every option has its default from [options.ts](../scripts/autodev/options.ts), keeping `$schema`, and prints each option it changed. It covers every option in the table, including ones added later. `npm run autodev:check` exits with an error naming each option that isn't at its default. The logic is in [scripts/autodev/defaults.ts](../scripts/autodev/defaults.ts), with unit tests.
+
+- **Releases.** [.github/workflows/release-autodev-defaults.yml](../.github/workflows/release-autodev-defaults.yml) runs on release-please's Release PR and pushes a commit that runs the script, so the tagged release carries the defaults. release-please force-pushes its branch whenever `main` changes, which drops that commit, and the push runs the workflow again to add it back. After the Release PR is merged, the workflow opens a PR that restores the values `main` had just before it. Merge that PR to get this repo's values back; until then this repo runs on the defaults. Both steps push with the release GitHub App's token, because pushes made with `GITHUB_TOKEN` don't start CI.
+- **Safety net.** On the Release PR only, CI's "Autodev options at defaults" step runs `npm run autodev:check`, so a missing reset fails a required check instead of shipping. It is skipped on every other PR.
+- **Projects made from the template.** The setup steps in the README ("Using this template") start with `npm run autodev:defaults`, which the agent or person doing the setup runs. The workflow and the CI step run only in the template repo and are deleted in a project's last setup step.
+- **The committed-settings test.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) also passes when every option is at its default, which is the Release PR's state.
 
 ## What enforces an option
 

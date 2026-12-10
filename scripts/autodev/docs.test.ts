@@ -39,6 +39,7 @@ describe('autodev options', () => {
 // the template default, and what projects made from it start with, is false
 // (see "Changing an option" in docs/AUTODEV.md). Projects made from it keep
 // this test as it is and change only the values here.
+// The Release PR resets the file to the defaults (#140), which also passes.
 const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
   agentTicksCheckboxes: true,
   agentMovesBoardStatus: true,
@@ -77,7 +78,12 @@ describe('the committed settings in autodev.json (#113)', () => {
     expect(Object.keys(COMMITTED_SETTINGS).sort()).toEqual(optionKeys);
   });
 
+  // The template's Release PR resets autodev.json to the defaults (#140), so a
+  // file with every option at its default is allowed too.
+  const atDefaults = OPTIONS.every((option) => settings[option.key] === option.default);
+
   it.each(optionKeys.map((key) => [key]))('%s matches the table in this test', (key) => {
+    if (atDefaults) return;
     expect(
       settings[key],
       `autodev.json sets ${key} to ${JSON.stringify(settings[key])}, but COMMITTED_SETTINGS ` +
@@ -341,7 +347,15 @@ describe('no local override file (#139)', () => {
     expect(changing).toContain('**There are no local overrides.**');
     expect(changing).toContain('commit a change to `autodev.json`');
     expect(changing).toContain('the template default is `false`');
-    expect(changing).toContain('ship with `agentMergesPrs` back at `false`');
+    expect(changing).toContain('must carry the defaults');
+  });
+
+  it('docs/AUTODEV.md and CLAUDE.md say how the reset to the defaults works (#140)', () => {
+    const reset = section(autodevDoc, 'Resetting to the defaults');
+    expect(reset).toContain('npm run autodev:defaults');
+    expect(reset).toContain('release-autodev-defaults.yml');
+    expect(reset).toContain('Autodev options at defaults');
+    expect(claudeMd).toContain('npm run autodev:defaults');
   });
 });
 

@@ -28,6 +28,7 @@
   "exclude": [
     "scripts/autodev/hook.ts",
     "scripts/autodev/read-option.ts",
-    "scripts/autodev/gate-jobs.ts"
+    "scripts/autodev/gate-jobs.ts",
+    "scripts/autodev/reset-defaults.ts"
   ]
 }

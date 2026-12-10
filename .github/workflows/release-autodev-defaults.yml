@@ -1,0 +1,134 @@
+name: Release autodev defaults
+
+# This repo's autodev.json may differ from the defaults in
+# scripts/autodev/options.ts on purpose (see "Resetting to the defaults" in
+# docs/AUTODEV.md). A release of the template must carry the defaults, so:
+#
+# 1. reset: when release-please opens or updates the Release PR, this adds a
+#    commit that resets autodev.json to the defaults. release-please
+#    force-pushes its branch whenever main changes, which drops that commit,
+#    and the push fires this workflow again to add it back.
+# 2. restore: once the Release PR is merged, this opens a PR that puts back
+#    the values main had just before it, for the owner to merge.
+#
+# CI's "Autodev options at defaults" step fails on the Release PR if the reset
+# is missing, so a broken reset can't ship.
+#
+# Template-only: it runs only in the template repo, and a project made from the
+# template deletes it (README, "Using this template", last step).
+#
+# Both jobs push with the release GitHub App's token, not GITHUB_TOKEN: pushes
+# and PRs made with GITHUB_TOKEN don't trigger CI, so the PRs could never
+# pass the ruleset's required checks. App setup:
+# docs/REPO_SETTINGS.md#github-app-for-releases.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    branches: [main]
+
+# Everything is done with the App token, so GITHUB_TOKEN gets no permissions.
+permissions: {}
+
+jobs:
+  reset:
+    name: Reset to defaults
+    # Only release-please's branch, in this repo. Creating such a branch needs
+    # write access.
+    if: >-
+      github.event.action != 'closed' &&
+      github.repository == 'Psynapsyx/agentic-template-vite-ts-pw' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release-please--')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A newer push to the Release PR makes this run's result stale.
+    concurrency:
+      group: release-autodev-defaults-reset
+      cancel-in-progress: true
+    steps:
+      - name: Get a GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Reset autodev.json to the defaults
+        run: node scripts/autodev/reset-defaults.ts
+
+      - name: Commit and push the reset
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet -- autodev.json; then
+            echo "autodev.json is already at its defaults. Nothing to push."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: reset autodev options to their defaults" -- autodev.json
+          git push origin "HEAD:${HEAD_REF}"
+
+  restore:
+    name: Restore this repo's values
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.repository == 'Psynapsyx/agentic-template-vite-ts-pw' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release-please--')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get a GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # The release commit and the main commit before it. Squash-merging made
+      # the release commit a single commit on top of main as it was just
+      # before, so the parent holds this repo's values.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 2
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Open a PR that restores the values
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git show "HEAD^:autodev.json" > /tmp/autodev.json
+          cp /tmp/autodev.json autodev.json
+          if git diff --quiet -- autodev.json; then
+            echo "The release didn't change autodev.json. Nothing to restore."
+            exit 0
+          fi
+          branch="chore/restore-autodev-options-${PR_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore: restore this repo's autodev options after the release" -- autodev.json
+          git push origin "$branch"
+          gh pr create \
+            --base main --head "$branch" \
+            --title "chore: restore this repo's autodev options after the release" \
+            --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body "Release PR #${PR_NUMBER} was merged with \`autodev.json\` reset to the defaults, so the release carries them. This puts back the values this repo had before it (see \"Resetting to the defaults\" in docs/AUTODEV.md). Until it merges, this repo runs on the defaults."
