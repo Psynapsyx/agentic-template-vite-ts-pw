@@ -353,7 +353,7 @@ describe('no local override file (#139)', () => {
   it('docs/AUTODEV.md and CLAUDE.md say how the reset to the defaults works (#140)', () => {
     const reset = section(autodevDoc, 'Resetting to the defaults');
     expect(reset).toContain('npm run autodev:defaults');
-    expect(reset).toContain('release-autodev-defaults.yml');
+    expect(reset).toContain('commit the result to the Release PR branch');
     expect(reset).toContain('Autodev options at defaults');
     expect(claudeMd).toContain('npm run autodev:defaults');
   });
