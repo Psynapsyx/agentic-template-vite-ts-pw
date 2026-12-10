@@ -75,7 +75,7 @@ This applies whatever `skipPlanApproval` says. When `skipPlanApproval` is `false
 
 ## 7. Implement
 
-Branch, implement with tests, and run lint and all tests, as CLAUDE.md describes. For a bug, commit and push the failing test before the fix (see "Bugs" below).
+Branch, implement with tests, and run `npm run check` (every check CI runs), as CLAUDE.md describes. For a bug, commit and push the failing test before the fix (see "Bugs" below).
 
 Then deal with the issue's checkboxes, as "Writing issues" in CLAUDE.md describes:
 

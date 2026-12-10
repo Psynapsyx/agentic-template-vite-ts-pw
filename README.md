@@ -40,6 +40,9 @@ Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vi
 | `npm run test:coverage` | Run unit tests with coverage; fails below the threshold     |
 | `npm run test:e2e`      | Build, serve and run end-to-end tests with Playwright       |
 | `npm run audit`         | Fail on moderate-or-worse vulnerabilities (via `audit-ci`)  |
+| `npm run check`         | Run every PR check in CI order; stops at the first failure  |
+
+`npm run check` runs the same checks as CI (including the coverage threshold), in the same order, and stops at the first failure. Run it before opening a PR. Its list in `package.json` must match the steps in `.github/workflows/ci.yml`.
 
 Before the first end-to-end run, install the Playwright browser once with `npx playwright install chromium`. After a run, open the HTML report with `npx playwright show-report`.
 

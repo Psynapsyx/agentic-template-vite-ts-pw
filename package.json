@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "audit": "audit-ci --config audit-ci.jsonc"
+    "audit": "audit-ci --config audit-ci.jsonc",
+    "check": "npm run audit && npm run lint && npm run format:check && npm run test:coverage && npm run build && npm run test:e2e"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

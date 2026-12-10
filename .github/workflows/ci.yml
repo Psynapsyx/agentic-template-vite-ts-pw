@@ -13,6 +13,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Keep the steps below in step with the `check` script in package.json (`npm run check`).
+# It runs the same checks in the same order; CI keeps them as separate steps so a
+# failure names the check and Playwright browsers can be installed before E2E.
 jobs:
   check:
     name: Lint, test and build
