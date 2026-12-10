@@ -6,7 +6,7 @@
   "agentCreatesIssues": true,
   "agentFixesOwnPrs": true,
   "parallelAgents": false,
-  "agentMergesPrs": false,
+  "agentMergesPrs": true,
   "agentMergesReleasePr": false,
   "reopenUntickedIssues": true,
   "nudgeIssuesWithoutCheckboxes": true,

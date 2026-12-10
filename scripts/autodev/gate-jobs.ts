@@ -9,8 +9,7 @@
 //   node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'
 //
 // It reads autodev.json in the current folder. A missing file means all
-// defaults. Like read-option.ts, it never reads autodev.local.json. An invalid
-// file or an unknown option exits with code 1 and an error, so a typo fails
+// defaults. An invalid file or an unknown option exits with code 1 and an error, so a typo fails
 // the job instead of skipping it. Outside GitHub Actions ($GITHUB_OUTPUT
 // unset), it prints the output lines instead.
 //
