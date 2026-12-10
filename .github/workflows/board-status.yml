@@ -90,7 +90,7 @@ jobs:
       # The PR's text is read from the event payload, never interpolated into
       # the script, so its contents can't inject code.
       - if: env.BOARD_TOKEN != ''
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.BOARD_TOKEN }}
           script: |
