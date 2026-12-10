@@ -133,23 +133,24 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 
 1. **Create the repo.** On the template's page, click **Use this template > Create a new repository**. Make it public: GitHub Pages and rulesets need a paid plan for private repos.
 2. **Open the setup issue.** Create an issue in the new repo with the body of [docs/examples/setup-project.md](docs/examples/setup-project.md).
-3. **Fill in every placeholder.** Each one holds the template's own value, so the template keeps building and deploying, and is marked `TODO(template)` where the file type allows a comment. Replace each value and remove its marker. `git grep -n "TODO(template)"` finds the marked ones, and [the table below](#placeholders) lists them all.
-4. **Reset the release files**, so the project starts with no releases:
+3. **Reset `autodev.json` to the defaults.** Run `npm run autodev:defaults` and commit the result. The template repo's own `autodev.json` may differ from the defaults on purpose, so a project must not inherit it. An agent doing the setup runs this first, before any other step. The script sets every option to its default in [options.ts](scripts/autodev/options.ts) and prints the ones it changed (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)).
+4. **Fill in every placeholder.** Each one holds the template's own value, so the template keeps building and deploying, and is marked `TODO(template)` where the file type allows a comment. Replace each value and remove its marker. `git grep -n "TODO(template)"` finds the marked ones, and [the table below](#placeholders) lists them all.
+5. **Reset the release files**, so the project starts with no releases:
    - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
    - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
    - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
-5. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
-6. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
+6. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
+7. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
    - Link the copy to the new repo: in the repo's **Projects** tab, click **Link a project** and pick the copy.
    - If you want new issues added to the board automatically, turn the **Auto-add to project** workflow back on (**... > Workflows**) with a filter like `is:issue,pr is:open` for the new repo.
    - Put the board's URL in the Project section of `CLAUDE.md` (a placeholder in step 3).
-7. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
-8. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
-9. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
-10. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
-11. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
-12. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
-13. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
+8. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
+9. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
+10. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
+11. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
+12. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
+13. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
+14. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section, and `.github/workflows/release-autodev-defaults.yml` and the "Autodev options at defaults" step in `.github/workflows/ci.yml`, which only reset and check the template's own releases.
 
 ### Placeholders
 
