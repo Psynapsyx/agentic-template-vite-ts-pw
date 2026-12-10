@@ -95,7 +95,7 @@ PLAYWRIGHT_BASE_URL=https://psynapsyx.github.io/agentic-template-vite-ts-pw/ npx
 Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [GitHub Releases](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/releases) are managed by [release-please](https://github.com/googleapis/release-please). Nobody edits the version or the changelog by hand.
 
 1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json`, updates `.template-version` (see [Using this template](#using-this-template)) and adds the new entries to `CHANGELOG.md`.
-2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
+2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)). In this template repo it also checks that `autodev.json` is at its defaults; if that fails, run `npm run autodev:defaults` and commit the result to the Release PR branch. After the release, a normal PR sets this repo's values back (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)).
 3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
 
 <!-- TODO(template): delete this paragraph. It's about the template's own first release. -->
@@ -150,7 +150,7 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 11. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
 12. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
 13. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
-14. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section, and `.github/workflows/release-autodev-defaults.yml` and the "Autodev options at defaults" step in `.github/workflows/ci.yml`, which only reset and check the template's own releases.
+14. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
 
 ### Placeholders
 
