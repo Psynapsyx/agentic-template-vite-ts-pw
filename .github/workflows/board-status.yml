@@ -1,0 +1,134 @@
+name: Board status
+
+# Moves issues on the project board, so no agent needs `gh project`: its
+# GraphQL calls are blocked in cloud agent sessions.
+#
+# - An issue gets the agent-working label: "In progress".
+# - A PR that closes an issue is opened, reopened or marked ready: "In review".
+#   The issues are found as agent-lock.yml finds them: the ones the PR's body
+#   closes, the one in its branch name and the one at the end of its title.
+#
+# GITHUB_TOKEN can't edit a project, so the moves use the BOARD_TOKEN secret:
+# a classic personal access token with the project and repo scopes, which is
+# what GitHub recommends for a user-owned board (docs/REPO_SETTINGS.md#board-token).
+# Without the secret, the run says so and moves nothing.
+#
+# The agentMovesBoardStatus option in autodev.json (see docs/AUTODEV.md) turns
+# the moves off. The options job reads it from the default branch, never from
+# a PR. The board is the one linked in CLAUDE.md, read from the default branch.
+# The logic is in scripts/board/.
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  options:
+    name: Read autodev options
+    # The label event only matters for agent-working, and PRs from forks
+    # (which anyone can open) get no secrets and must never move the board.
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'agent-working') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      agentMovesBoardStatus: ${{ steps.gate.outputs.agentMovesBoardStatus }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - id: gate
+        run: node scripts/autodev/gate-jobs.ts agentMovesBoardStatus 'the board moves'
+
+  move:
+    name: Move the board card
+    needs: options
+    if: needs.options.outputs.agentMovesBoardStatus == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}
+    steps:
+      - name: Without BOARD_TOKEN, say so
+        if: env.BOARD_TOKEN == ''
+        run: echo "::warning::The BOARD_TOKEN secret isn't set, so the board isn't moved. See docs/REPO_SETTINGS.md#board-token."
+
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            CLAUDE.md
+            scripts/agent-lock
+            scripts/board
+          sparse-checkout-cone-mode: false
+
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # The PR's text is read from the event payload, never interpolated into
+      # the script, so its contents can't inject code.
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/github-script@v8
+        with:
+          github-token: ${{ secrets.BOARD_TOKEN }}
+          script: |
+            const fs = require('node:fs');
+            const { IN_PROGRESS, IN_REVIEW, moveToStatus, parseBoard } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/boardStatus.ts`
+            );
+            const { findLinkedIssues } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/agent-lock/releaseLocks.ts`
+            );
+
+            const board = parseBoard(fs.readFileSync('CLAUDE.md', 'utf8'));
+            if (!board) core.setFailed('CLAUDE.md has no "Board:" link to a project.');
+
+            let status;
+            let issues;
+            if (context.eventName === 'issues') {
+              status = IN_PROGRESS;
+              issues = [context.payload.issue.number];
+            } else {
+              const pr = context.payload.pull_request;
+              status = IN_REVIEW;
+              issues = findLinkedIssues(
+                { title: pr.title, body: pr.body, headRef: pr.head.ref },
+                context.repo,
+              );
+            }
+            if (issues.length === 0) core.info('The PR closes no issue: nothing to move.');
+
+            if (board) {
+              for (const issue_number of issues) {
+                try {
+                  const { data } = await github.rest.issues.get({ ...context.repo, issue_number });
+                  if (data.pull_request) continue; // a PR number in the title or branch, not an issue
+                  await moveToStatus((query, variables) => github.graphql(query, variables), board, data.node_id, status);
+                  core.notice(`#${issue_number}: moved to "${status}".`);
+                } catch (error) {
+                  core.setFailed(`#${issue_number}: ${error.message}`);
+                }
+              }
+            }
