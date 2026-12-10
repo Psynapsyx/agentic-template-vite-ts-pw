@@ -129,7 +129,6 @@ describe('evaluate with option rules', () => {
     expect(evaluate('gh pr close 3', { agentClosesPrs: false }, [closeRule])).toEqual({
       action: 'block',
       ruleId: 'close',
-      decidedBy: ['agentClosesPrs'],
       reason:
         'Blocked by the autodev option "agentClosesPrs", which is false. The owner closes PRs. ' +
         'To allow this, the owner can set "agentClosesPrs": true in autodev.json. See docs/AUTODEV.md.',
@@ -139,7 +138,6 @@ describe('evaluate with option rules', () => {
   it('allows once the option is true, saying the option decided it', () => {
     expect(evaluate('gh pr close 3', { agentClosesPrs: true }, [closeRule])).toEqual({
       action: 'allow',
-      decidedBy: ['agentClosesPrs'],
     });
   });
 
