@@ -13,6 +13,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 
 - [ ] New or changed logic is covered by unit tests
 - [ ] Each user-facing acceptance criterion has an end-to-end test
+- [ ] Each new UI state has an axe scan in its end-to-end test (`expectNoAccessibilityViolations` in `e2e/accessibility.ts`). A clean scan is not proof of accessibility: also check keyboard use by hand
 - [ ] Bug fixes include a test that failed before the fix: pushed in its own commit before the fix, so CI showed it failing, with the failure quoted in the PR's "How it was tested" section
 - [ ] Lint, unit and end-to-end tests all pass locally and in CI
 
