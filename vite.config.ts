@@ -26,9 +26,22 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      reporter: ['text', 'text-summary', 'html'],
       include: ['src/**/*.ts', 'scripts/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/*.d.ts'],
+      exclude: [
+        '**/*.test.ts',
+        '**/*.d.ts',
+        // The DOM entry point is covered by the Playwright tests in e2e/, not by unit tests.
+        'src/main.ts',
+      ],
+      // `npm run test:coverage` fails if any metric drops below these.
+      // Raise them as the project grows; see "Coverage" in the README.
+      thresholds: {
+        lines: 90,
+        functions: 90,
+        statements: 90,
+        branches: 85,
+      },
     },
   },
 });

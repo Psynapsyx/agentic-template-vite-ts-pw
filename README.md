@@ -28,26 +28,31 @@ Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vi
 
 ## Commands
 
-| Command                | What it does                                                |
-| ---------------------- | ----------------------------------------------------------- |
-| `npm run dev`          | Start the local dev server with hot reload                  |
-| `npm run build`        | Type-check with `tsc`, then build for production to `dist/` |
-| `npm run preview`      | Serve the production build locally                          |
-| `npm run lint`         | Run ESLint; fails on any error or warning                   |
-| `npm run format`       | Format files with Prettier                                  |
-| `npm run format:check` | Check formatting without changing files                     |
-| `npm test`             | Run unit tests with Vitest                                  |
-| `npm run test:e2e`     | Build, serve and run end-to-end tests with Playwright       |
-| `npm run audit`        | Fail on moderate-or-worse vulnerabilities (via `audit-ci`)  |
-| `npm run check`        | Run every PR check in CI order; stops at the first failure  |
+| Command                 | What it does                                                |
+| ----------------------- | ----------------------------------------------------------- |
+| `npm run dev`           | Start the local dev server with hot reload                  |
+| `npm run build`         | Type-check with `tsc`, then build for production to `dist/` |
+| `npm run preview`       | Serve the production build locally                          |
+| `npm run lint`          | Run ESLint; fails on any error or warning                   |
+| `npm run format`        | Format files with Prettier                                  |
+| `npm run format:check`  | Check formatting without changing files                     |
+| `npm test`              | Run unit tests with Vitest                                  |
+| `npm run test:coverage` | Run unit tests with coverage; fails below the threshold     |
+| `npm run test:e2e`      | Build, serve and run end-to-end tests with Playwright       |
+| `npm run audit`         | Fail on moderate-or-worse vulnerabilities (via `audit-ci`)  |
+| `npm run check`         | Run every PR check in CI order; stops at the first failure  |
 
-`npm run check` runs the same checks as CI, in the same order, and stops at the first failure. Run it before opening a PR. Its list in `package.json` must match the steps in `.github/workflows/ci.yml`.
+`npm run check` runs the same checks as CI (including the coverage threshold), in the same order, and stops at the first failure. Run it before opening a PR. Its list in `package.json` must match the steps in `.github/workflows/ci.yml`.
 
 Before the first end-to-end run, install the Playwright browser once with `npx playwright install chromium`. After a run, open the HTML report with `npx playwright show-report`.
 
+## Coverage
+
+CI runs `npm run test:coverage` instead of `npm test`. It prints a coverage summary in the log, uploads the HTML report as the `coverage-report` artifact, and fails if lines, functions or statements fall below 90%, or branches below 85%. The thresholds are in `test.coverage.thresholds` in [vite.config.ts](vite.config.ts); raise them as the project grows. `src/main.ts`, the DOM entry point, is excluded because the Playwright tests cover it. Don't use `thresholds.autoUpdate`: it rewrites the config during test runs.
+
 ## Continuous integration
 
-Every pull request and every push to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml): dependency audit, lint, format check, unit tests, build and end-to-end tests. If the end-to-end tests fail, the Playwright HTML report is uploaded as a workflow artifact.
+Every pull request and every push to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml): dependency audit, lint, format check, unit tests with a coverage threshold, build and end-to-end tests. If the end-to-end tests fail, the Playwright HTML report is uploaded as a workflow artifact.
 
 The dependency audit uses [audit-ci](https://github.com/IBM/audit-ci) with [audit-ci.jsonc](audit-ci.jsonc). An accepted advisory is allowlisted only for an exact dependency path, so the same advisory through another package still fails. Every entry must give a reason and link the issue that will remove it.
 
