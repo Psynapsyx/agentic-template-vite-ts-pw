@@ -27,5 +27,5 @@ Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-
 - [ ] The release GitHub App is installed on this repo, and the `RELEASE_APP_CLIENT_ID` variable and `RELEASE_APP_PRIVATE_KEY` secret are set
 - [ ] The other settings in `docs/REPO_SETTINGS.md` are applied
 - [ ] `autodev.json` is reviewed, and each option is set the way this project wants it (see `docs/AUTODEV.md`)
-- [ ] The README's "Using this template" section is replaced with one line saying which template version this repo was made from, with a link to the template, and `docs/examples/setup-project.md`, `scripts/template/`, `.github/workflows/release-autodev-defaults.yml` and the "Autodev options at defaults" step in `.github/workflows/ci.yml` are deleted
+- [ ] The README's "Using this template" section is replaced with one line saying which template version this repo was made from, with a link to the template, and `docs/examples/setup-project.md`, and `scripts/template/` are deleted
 - [ ] CI is green, the site is live on this repo's GitHub Pages URL, and the first Release PR proposes `0.1.0`

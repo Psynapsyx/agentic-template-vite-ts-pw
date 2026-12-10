@@ -75,6 +75,6 @@ export function formatNonDefaults(items: readonly NonDefault[]): string {
   return [
     `${CONFIG_FILE} is not at its defaults:`,
     ...lines,
-    'Run `npm run autodev:defaults` and commit the result.',
+    'Run `npm run autodev:defaults` and commit the result to this branch.',
   ].join('\n');
 }

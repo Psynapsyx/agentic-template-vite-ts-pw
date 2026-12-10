@@ -41,7 +41,7 @@ jobs:
     outputs:
       agentMovesBoardStatus: ${{ steps.gate.outputs.agentMovesBoardStatus }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: |
@@ -51,7 +51,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # Node 24 runs .ts files directly.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
@@ -72,7 +72,7 @@ jobs:
         run: echo "::warning::The BOARD_TOKEN secret isn't set, so the board isn't moved. See docs/REPO_SETTINGS.md#board-token."
 
       - if: env.BOARD_TOKEN != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: |
@@ -83,7 +83,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - if: env.BOARD_TOKEN != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
