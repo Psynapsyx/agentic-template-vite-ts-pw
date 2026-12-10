@@ -61,6 +61,8 @@ npm run check        # every PR check in CI order, stops at the first failure: r
    - **`agentMergesReleasePr` is `false`:** never merge the Release PR, even if `agentMergesPrs` is `true`. The owner releases by merging it.
    - **`agentMergesReleasePr` is `true`:** if `agentMergesPrs` is `true` too, you may merge the Release PR the same way, with `--squash` and `--match-head-commit`, once it is not a draft and every required check has passed on its latest commit. It closes no issue, so it needs no `agent-ready` one. With `agentMergesPrs` `false`, you never merge it.
 
+**Cloud sessions:** `gh issue`, `gh pr` and `gh project` use GraphQL, which cloud agent sessions block. Use `gh api` REST commands there: "Cloud sessions" in `.claude/commands/work-issue.md` lists them, and the README says how to run the end-to-end tests there.
+
 **Shortcut:** in Claude Code, `/work-issue <number>` (defined in `.claude/commands/work-issue.md`) starts this flow for an issue. It checks the issue has `agent-ready`, takes the `agent-working` lock, plans, implements and opens a PR. The lock means "an agent has this issue": it stays on after the PR opens, and the agent-lock workflow (`.github/workflows/agent-lock.yml`) removes it when the PR is merged or closed, or the issue is closed. With `parallelAgents` off, no new work starts until then. Whether it waits for plan approval, moves the board and fixes its own PR depends on the [autodev options](#autodev-options).
 
 **Bugs and spikes** have their own steps, in "Bugs" and "Spikes" in `.claude/commands/work-issue.md`. They follow from the issue's `type:bug` or `type:spike` label.
@@ -119,7 +121,7 @@ When an issue says which type its PR should use, follow it. Add `!` to any of th
 Depends on `agentCreatesIssues` in `autodev.json`.
 
 - **`true`:** file the issue yourself.
-  1. Check for an existing issue on the same problem first: `gh issue list --state all --search "<key words>"`. If there is one, comment on it instead of filing another.
+  1. Check for an existing issue on the same problem first: `gh issue list --state all --search "<key words>"` (in a cloud session: `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue <key words>'`). If there is one, comment on it instead of filing another.
   2. File it with the matching issue template's sections and at least one checkbox: `gh issue create --label agent-created ...`, plus a type and priority label. Never add `agent-ready`; the owner decides whether it gets worked.
   3. Add it to the board (`gh project item-add`, as in "Board status" in `.claude/commands/work-issue.md`).
   4. Link it from the issue or PR it came from, with a comment like `Follow-up: #<number>`.

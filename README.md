@@ -46,6 +46,20 @@ Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vi
 
 Before the first end-to-end run, install the Playwright browser once with `npx playwright install chromium`. After a run, open the HTML report with `npx playwright show-report`.
 
+### End-to-end tests in a cloud agent session
+
+A cloud agent sandbox (Claude Code on the web) comes with Chromium already installed, but often a different revision from the one this repo's Playwright wants, and it can't download another, so `npm run test:e2e` and `npm run check` fail with `Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-<revision>`. CI is unaffected. To run the tests anyway, point Playwright at a folder of links to the installed browsers, named for the revisions it asks for. The revision numbers below come from the error message (what Playwright wants: 1255 and 1013) and from `ls /opt/pw-browsers` (what is installed: 1243 and 1011), so use the numbers you see:
+
+```sh
+mkdir /tmp/pwb
+ln -s /opt/pw-browsers/chromium_headless_shell-1243 /tmp/pwb/chromium_headless_shell-1255   # wanted revision <- installed one
+ln -s /opt/pw-browsers/chromium-1243 /tmp/pwb/chromium-1255
+ln -s /opt/pw-browsers/ffmpeg-1011 /tmp/pwb/ffmpeg-1013                                      # failure videos need ffmpeg too
+PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npx playwright test --trace off
+```
+
+This ran all six tests in a cloud session without changing the repo. If a different Chromium revision behaves differently from CI's, or the links don't work, don't change the tests or the config to get past it: say in the PR's "How it was tested" section that the end-to-end tests ran only in CI.
+
 ## Coverage
 
 CI runs `npm run test:coverage` instead of `npm test`. It prints a coverage summary in the log, uploads the HTML report as the `coverage-report` artifact, and fails if lines, functions or statements fall below 90%, or branches below 85%. The thresholds are in `test.coverage.thresholds` in [vite.config.ts](vite.config.ts); raise them as the project grows. `src/main.ts`, the DOM entry point, is excluded because the Playwright tests cover it. Don't use `thresholds.autoUpdate`: it rewrites the config during test runs.
