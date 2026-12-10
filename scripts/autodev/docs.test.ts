@@ -35,8 +35,9 @@ describe('autodev options', () => {
 
 // The settings this repo commits in autodev.json. Changing one is the owner's
 // decision, so it takes a second, deliberate edit: change autodev.json and
-// this table in the same PR. In the template every option is at its default,
-// because that's what new projects start from. Projects made from it keep
+// this table in the same PR. This repo sets agentMergesPrs to true on purpose;
+// the template default, and what projects made from it start with, is false
+// (see "Changing an option" in docs/AUTODEV.md). Projects made from it keep
 // this test as it is and change only the values here.
 const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
   agentTicksCheckboxes: true,
@@ -45,7 +46,7 @@ const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
   agentCreatesIssues: true,
   agentFixesOwnPrs: true,
   parallelAgents: false,
-  agentMergesPrs: false,
+  agentMergesPrs: true,
   agentMergesReleasePr: false,
   reopenUntickedIssues: true,
   nudgeIssuesWithoutCheckboxes: true,
@@ -317,43 +318,30 @@ describe('the merge options (#96)', () => {
   });
 });
 
-describe('the local override file, autodev.local.json (#112)', () => {
-  it('is ignored by git', () => {
-    expect(gitignore.split(/\r?\n/)).toContain('autodev.local.json');
+describe('no local override file (#139)', () => {
+  it('is not mentioned in the docs or the agent instructions', () => {
+    for (const text of [claudeMd, workIssue, autodevDoc, gitignore]) {
+      expect(text).not.toContain('autodev.local.json');
+    }
   });
 
-  it('is read by the hook', () => {
-    expect(hookScript).toContain('readRootFile(LOCAL_CONFIG_FILE)');
+  it('is not read by the hook or by the workflow scripts', () => {
+    for (const script of [hookScript, readOptionScript, gateJobsScript]) {
+      expect(script).not.toMatch(/autodev\.local|LOCAL_CONFIG_FILE/);
+    }
   });
 
-  it('is never read by read-option.ts, which workflows use', () => {
-    expect(readOptionScript).not.toMatch(/LOCAL_CONFIG_FILE|loadConfig\(/);
-    expect(readOptionScript).toContain('parseConfig(text)');
+  it('CLAUDE.md tells agents never to change autodev.json unless an issue asks, and that there are no overrides', () => {
+    expect(claudeMd).toContain('Never create or change `autodev.json` unless an issue asks you to');
+    expect(claudeMd).toContain('There are no local overrides.');
   });
 
-  it('is never read by gate-jobs.ts, which workflows use', () => {
-    expect(gateJobsScript).not.toMatch(/LOCAL_CONFIG_FILE|loadConfig\(/);
-    expect(gateJobsScript).toContain('parseConfig(text)');
-  });
-
-  it.each([
-    ['CLAUDE.md', claudeMd],
-    ['/work-issue', workIssue],
-  ])('%s tells agents to read it, with the local file winning', (_name, text) => {
-    expect(text).toContain('`autodev.local.json`');
-    expect(text).toMatch(/a key (it|the local file) sets wins over `autodev.json`/);
-  });
-
-  it('CLAUDE.md tells agents never to create or change either file', () => {
-    expect(claudeMd).toContain(
-      'Never create or change `autodev.json` or `autodev.local.json` unless an issue asks you to',
-    );
-  });
-
-  it('docs/AUTODEV.md describes it under "Changing an option"', () => {
+  it('docs/AUTODEV.md says to change an option by committing, and that the template default differs from this repo', () => {
     const changing = section(autodevDoc, 'Changing an option');
-    expect(changing).toContain('### Trying an option locally: `autodev.local.json`');
-    expect(changing).toContain('**Workflows never see it.**');
+    expect(changing).toContain('**There are no local overrides.**');
+    expect(changing).toContain('commit a change to `autodev.json`');
+    expect(changing).toContain('the template default is `false`');
+    expect(changing).toContain('ship with `agentMergesPrs` back at `false`');
   });
 });
 

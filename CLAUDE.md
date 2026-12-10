@@ -102,10 +102,10 @@ When an issue says which type its PR should use, follow it. Add `!` to any of th
 
 ## Autodev options
 
-[`autodev.json`](autodev.json) holds on/off switches for how much agents and automation do without the owner. `true` always means "more automatic". **Read `autodev.json` before any action an option covers**, and follow what it says over the defaults described elsewhere in this file. If `autodev.local.json` exists, read it too: it holds the owner's local overrides, and a key it sets wins over `autodev.json`. [docs/AUTODEV.md](docs/AUTODEV.md) lists the options, what each one covers and what enforces it.
+[`autodev.json`](autodev.json) holds on/off switches for how much agents and automation do without the owner. `true` always means "more automatic". **Read `autodev.json` before any action an option covers**, and follow what it says over the defaults described elsewhere in this file. [docs/AUTODEV.md](docs/AUTODEV.md) lists the options, what each one covers and what enforces it.
 
 - An option that isn't in `autodev.json` uses its default. An option that isn't in [scripts/autodev/options.ts](scripts/autodev/options.ts) doesn't exist yet: follow this file.
-- Never create or change `autodev.json` or `autodev.local.json` unless an issue asks you to. Changing them is the owner's decision.
+- Never create or change `autodev.json` unless an issue asks you to. Changing it is the owner's decision: to change an option, commit a change to `autodev.json`. There are no local overrides.
 - If the autodev hook blocks a command, its message names the option or rule that blocked it. Don't try to get around it by another route; tell the owner.
 
 ## Writing issues

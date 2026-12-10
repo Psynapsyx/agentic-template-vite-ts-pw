@@ -1,10 +1,6 @@
 // Loads autodev.json: parses it, checks it against the options table and fills
 // in defaults. Used by the hook (hook.ts) and by workflows (read-option.ts).
 //
-// The hook also applies autodev.local.json, the owner's uncommitted local
-// overrides, on top (see loadConfig). Workflows never do: they read the
-// committed file alone.
-//
 // This module must stay free of Node APIs and dependencies: it's pure, so it's
 // easy to test, and the entry points do the file reading.
 
@@ -12,9 +8,6 @@ import { OPTIONS, type OptionDefinition } from './options.ts';
 
 /** The file's name, at the repo root. */
 export const CONFIG_FILE = 'autodev.json';
-
-/** The local, uncommitted override file, at the repo root. Only the hook reads it. */
-export const LOCAL_CONFIG_FILE = 'autodev.local.json';
 
 /** Every option's value, by key, with defaults filled in. */
 export type AutodevConfig = Readonly<Record<string, boolean>>;
@@ -46,20 +39,7 @@ export function parseConfig(
   text: string | null,
   options: readonly OptionDefinition[] = OPTIONS,
 ): AutodevConfig {
-  return { ...defaultConfig(options), ...parseSettings(text, options, CONFIG_FILE) };
-}
-
-/**
- * Parses the text of a settings file and returns only the keys it sets, with
- * no defaults. `null` means the file doesn't exist, which sets nothing.
- * Throws AutodevConfigError, naming `file`, as parseConfig describes.
- */
-export function parseSettings(
-  text: string | null,
-  options: readonly OptionDefinition[],
-  file: string,
-): Record<string, boolean> {
-  const config: Record<string, boolean> = {};
+  const config: Record<string, boolean> = defaultConfig(options);
   if (text === null) return config;
 
   let data: unknown;
@@ -67,11 +47,11 @@ export function parseSettings(
     data = JSON.parse(text);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new AutodevConfigError(`${file} is not valid JSON: ${detail}`);
+    throw new AutodevConfigError(`${CONFIG_FILE} is not valid JSON: ${detail}`);
   }
 
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-    throw new AutodevConfigError(`${file} must hold a JSON object.`);
+    throw new AutodevConfigError(`${CONFIG_FILE} must hold a JSON object.`);
   }
 
   const known = new Set(options.map((option) => option.key));
@@ -79,12 +59,12 @@ export function parseSettings(
     if (NON_OPTION_KEYS.has(key)) continue;
     if (!known.has(key)) {
       throw new AutodevConfigError(
-        `${file} has an unknown option "${key}". ${knownKeysHint(options)}`,
+        `${CONFIG_FILE} has an unknown option "${key}". ${knownKeysHint(options)}`,
       );
     }
     if (typeof value !== 'boolean') {
       throw new AutodevConfigError(
-        `${file}: "${key}" must be true or false, not ${JSON.stringify(value)}.`,
+        `${CONFIG_FILE}: "${key}" must be true or false, not ${JSON.stringify(value)}.`,
       );
     }
     config[key] = value;
@@ -111,65 +91,40 @@ function knownKeysHint(options: readonly OptionDefinition[]): string {
 }
 
 /**
- * What the hook read from one file: its text, `null` if it doesn't exist, or
- * an error message if it couldn't be read.
+ * What the hook read from autodev.json: its text, `null` if it doesn't exist,
+ * or an error message if it couldn't be read.
  */
 export type FileRead = string | null | { readonly error: string };
 
-/** The options the hook works with, and where they came from. */
+/** The options the hook works with. */
 export interface LoadedConfig {
   readonly config: AutodevConfig;
-  /** The keys whose value came from autodev.local.json. */
-  readonly localKeys: readonly string[];
   /** Problems to show the owner, each a sentence or more. */
   readonly warnings: readonly string[];
 }
 
 /**
- * Combines autodev.json with the local overrides in autodev.local.json, as
- * the hook uses them:
- * - autodev.json missing: all defaults. Invalid or unreadable: all defaults,
- *   with a warning, and the local file is ignored too, so a broken config
- *   always falls back to the defaults.
- * - autodev.local.json missing: no overrides. Invalid or unreadable: a
- *   warning, and autodev.json is used alone.
- * - Otherwise each key the local file sets replaces autodev.json's value.
+ * Loads the options for the hook from what it read of autodev.json: a missing
+ * file means all defaults. An invalid or unreadable file also means all
+ * defaults, with a warning, so a broken config always falls back to them.
  */
 export function loadConfig(
   main: FileRead,
-  local: FileRead,
   options: readonly OptionDefinition[] = OPTIONS,
 ): LoadedConfig {
-  let config: AutodevConfig;
   try {
-    config = parseConfig(textOf(main, CONFIG_FILE), options);
+    return { config: parseConfig(textOf(main), options), warnings: [] };
   } catch (error) {
-    const ignoring = local === null ? '' : ` ${LOCAL_CONFIG_FILE} is ignored too.`;
     return {
       config: defaultConfig(options),
-      localKeys: [],
-      warnings: [`${messageOf(error)} Using the default options until it's fixed.${ignoring}`],
+      warnings: [`${messageOf(error)} Using the default options until it's fixed.`],
     };
   }
-
-  let overrides: Record<string, boolean>;
-  try {
-    overrides = parseSettings(textOf(local, LOCAL_CONFIG_FILE), options, LOCAL_CONFIG_FILE);
-  } catch (error) {
-    return {
-      config,
-      localKeys: [],
-      warnings: [
-        `${messageOf(error)} Ignoring ${LOCAL_CONFIG_FILE} and using ${CONFIG_FILE} alone until it's fixed.`,
-      ],
-    };
-  }
-  return { config: { ...config, ...overrides }, localKeys: Object.keys(overrides), warnings: [] };
 }
 
-function textOf(read: FileRead, file: string): string | null {
+function textOf(read: FileRead): string | null {
   if (read === null || typeof read === 'string') return read;
-  throw new AutodevConfigError(`couldn't read ${file}: ${read.error}.`);
+  throw new AutodevConfigError(`couldn't read ${CONFIG_FILE}: ${read.error}.`);
 }
 
 function messageOf(error: unknown): string {

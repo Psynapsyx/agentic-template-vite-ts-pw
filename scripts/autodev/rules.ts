@@ -30,19 +30,10 @@ export interface Rule {
   matches(words: readonly string[]): boolean;
 }
 
-/**
- * Whether a command may run. `decidedBy` lists the autodev options whose
- * values decided it, if any, so the hook can say when one came from
- * autodev.local.json.
- */
+/** Whether a command may run. */
 export type Decision =
-  | { readonly action: 'allow'; readonly decidedBy?: readonly string[] }
-  | {
-      readonly action: 'block';
-      readonly ruleId: string;
-      readonly reason: string;
-      readonly decidedBy?: readonly string[];
-    };
+  | { readonly action: 'allow' }
+  | { readonly action: 'block'; readonly ruleId: string; readonly reason: string };
 
 /** Every rule. Follow-up issues add rules for their options here. */
 export const RULES: readonly Rule[] = [
@@ -73,28 +64,20 @@ export function evaluate(
   runGh: GhRunner = NO_GH,
 ): Decision {
   const isActive = (rule: Rule) => rule.option === undefined || config[rule.option] !== true;
-  // Options that are true and so let a command through that their rule matches.
-  const allowedBy = new Set<string>();
   for (const words of simpleCommands(commandLine)) {
     const matching = rules.filter((candidate) => candidate.matches(words));
     const rule = matching.find(isActive);
     if (rule !== undefined) {
-      const block = { action: 'block', ruleId: rule.id, reason: blockReason(rule) } as const;
-      return rule.option === undefined ? block : { ...block, decidedBy: [rule.option] };
+      return { action: 'block', ruleId: rule.id, reason: blockReason(rule) };
     }
-    for (const inactive of matching)
-      if (inactive.option !== undefined) allowedBy.add(inactive.option);
 
     const merge = parseMergeCommand(words);
     if (merge !== null) {
       const decision = decideMerge(merge, config, runGh);
       if (decision.action === 'block') return decision;
-      for (const option of decision.decidedBy ?? []) allowedBy.add(option);
     }
   }
-  return allowedBy.size === 0
-    ? { action: 'allow' }
-    : { action: 'allow', decidedBy: [...allowedBy] };
+  return { action: 'allow' };
 }
 
 /** The message an agent sees when a rule blocks its command. */
