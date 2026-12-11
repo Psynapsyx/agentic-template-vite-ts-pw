@@ -72,7 +72,7 @@ jobs:
       # github-script v8 runs on Node 24, which imports .ts files directly.
       # The issue body is read from the event payload, never interpolated
       # into the script, so its contents can't inject code.
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const { findUncheckedCriteria, formatReopenComment } = await import(
@@ -118,7 +118,7 @@ jobs:
 
       # Editing a comment doesn't fire an "issues" event, so updating the
       # nudge can't trigger this job again.
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const { syncNudge } = await import(
