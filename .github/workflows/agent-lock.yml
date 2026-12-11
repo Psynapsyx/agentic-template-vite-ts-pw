@@ -1,0 +1,77 @@
+name: Agent lock
+
+# /work-issue adds the agent-working label to an issue when an agent takes it,
+# and keeps it until the issue's PR is merged or closed. The agent isn't
+# around then, so this workflow removes the label:
+#
+# - when a PR closes, merged or not, from the issues it's linked to: the ones
+#   its body closes ("Closes #12"), the one in its branch name
+#   (feat/12-search-box) and the one at the end of its title ("... (#12)");
+# - when an issue closes, from that issue.
+#
+# If it fails, /work-issue's stale-lock check flags the lock to the owner once
+# nothing has changed for 24 hours. The logic is in scripts/agent-lock/.
+
+on:
+  pull_request:
+    types: [closed]
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  release-lock:
+    name: Release the agent-working lock
+    # PRs from forks get a read-only token, and anyone can open one, so only
+    # PRs from branches in this repo release locks.
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # github-script v8 runs on Node 24, which imports .ts files directly.
+      # The PR's text is read from the event payload, never interpolated into
+      # the script, so its contents can't inject code.
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { LOCK_LABEL, findLinkedIssues, releaseLocks } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/agent-lock/releaseLocks.ts`
+            );
+
+            let issues;
+            if (context.eventName === 'pull_request') {
+              const pr = context.payload.pull_request;
+              issues = findLinkedIssues(
+                { title: pr.title, body: pr.body, headRef: pr.head.ref },
+                context.repo,
+              );
+              core.info(`PR #${pr.number} is linked to: ${issues.map((n) => `#${n}`).join(', ') || 'no issues'}.`);
+            } else {
+              issues = [context.payload.issue.number];
+            }
+
+            const results = await releaseLocks(issues, {
+              labels: async (issue_number) => {
+                try {
+                  const { data } = await github.rest.issues.get({ ...context.repo, issue_number });
+                  return data.labels.map((label) => (typeof label === 'string' ? label : label.name));
+                } catch (error) {
+                  if (error.status === 404 || error.status === 410) return null;
+                  throw error;
+                }
+              },
+              removeLock: async (issue_number) => {
+                await github.rest.issues.removeLabel({ ...context.repo, issue_number, name: LOCK_LABEL });
+              },
+            });
+
+            for (const [issue, result] of results) {
+              if (result === 'released') core.notice(`#${issue}: released the ${LOCK_LABEL} lock.`);
+              else core.info(`#${issue}: ${result}.`);
+            }

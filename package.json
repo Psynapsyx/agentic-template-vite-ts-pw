@@ -1,7 +1,7 @@
 {
-  "name": "char-name-gen",
+  "name": "agentic-template-vite-ts-pw",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,19 +14,23 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "audit": "audit-ci --config audit-ci.jsonc"
+    "autodev:defaults": "node scripts/autodev/reset-defaults.ts",
+    "autodev:check": "node scripts/autodev/reset-defaults.ts --check",
+    "audit": "audit-ci --config audit-ci.jsonc",
+    "check": "npm run audit && npm run lint && npm run format:check && npm run test:coverage && npm run build && npm run test:e2e"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
-    "@playwright/test": "^1.65.0",
-    "@vitest/coverage-v8": "^5.1.0",
-    "audit-ci": "^7.1.0",
+    "@playwright/test": "^1.65.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "audit-ci": "^7.1.1",
     "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.9.10",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.2",
-    "vite": "^8.3.6",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.0"
   }
 }

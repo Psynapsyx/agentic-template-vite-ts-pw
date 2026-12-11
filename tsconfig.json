@@ -10,6 +10,7 @@
     /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
@@ -21,5 +22,13 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "e2e", "scripts"]
+  "include": ["src", "e2e", "scripts"],
+  // Node entry points: they use Node built-ins, and the project has no
+  // @types/node (see git-commit.ts). Their logic is in checked modules.
+  "exclude": [
+    "scripts/autodev/hook.ts",
+    "scripts/autodev/read-option.ts",
+    "scripts/autodev/gate-jobs.ts",
+    "scripts/autodev/reset-defaults.ts"
+  ]
 }

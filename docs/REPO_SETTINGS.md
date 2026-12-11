@@ -1,10 +1,10 @@
 # Repository settings
 
 Some of the rules this project relies on live in GitHub's repository settings, not in files. A repo
-made from this one as a template (#31) does **not** copy them, so they're written down here to be
+made from this one as a template (#77) does **not** copy them, so they're written down here to be
 repeated by hand.
 
-Current as of #33. If you change a setting on GitHub, update this file in the same PR.
+Current as of #98. If you change a setting on GitHub, update this file in the same PR.
 
 ## Ruleset: Protect main
 
@@ -81,17 +81,154 @@ A required check matches on the job's `name:`, not the workflow file name:
 If you rename one of these jobs, update the ruleset in the same PR. Otherwise the old check is
 "expected" forever and no PR can merge.
 
+## GitHub App for releases
+
+[`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml) opens and updates
+the Release PR (see "Releases" in the README) with a token from a GitHub App, not the default
+`GITHUB_TOKEN`. GitHub doesn't trigger other workflows from a PR opened with `GITHUB_TOKEN`, so CI and
+the PR title check would never run on the Release PR, and the ruleset would block merging it.
+
+An App token gets around this, and unlike a personal access token it isn't tied to one person's
+account and doesn't expire. Running CI by hand on the Release PR doesn't work either: the bot rewrites
+the release branch after every merge to `main`, so a manual run soon goes stale.
+
+### Create the App
+
+1. **Your profile picture > Settings > Developer settings > GitHub Apps > New GitHub App.**
+2. Fill in the form:
+
+   <!-- TODO(template): an App name for your repo. -->
+
+   | Setting                   | Value                                                             |
+   | ------------------------- | ----------------------------------------------------------------- |
+   | GitHub App name           | Any unique name, e.g. `agentic-template-vite-ts-pw-releases`      |
+   | Homepage URL              | The repo URL                                                      |
+   | Webhook > Active          | **Off** (the App is only used to make tokens)                     |
+   | Repository permissions    | **Contents**, **Pull requests** and **Workflows**: Read and write |
+   | Everything else           | No access (Metadata: Read-only is added automatically)            |
+   | Where can it be installed | **Only on this account**                                          |
+
+3. Click **Create GitHub App**. On the App's **General** page, copy the **Client ID**, then under
+   **Private keys** click **Generate a private key**. A `.pem` file downloads.
+4. **Install App** (left sidebar) > **Install** > **Only select repositories** > pick this repo only.
+
+The [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge) workflow uses the same App to turn on
+auto-merge. Its merges then start the `push` workflows on `main`, which a merge made with
+`GITHUB_TOKEN` wouldn't. **Workflows** is only needed for that: a GitHub Actions update changes files
+in `.github/workflows/`, and an App can't merge that without it. Release Please doesn't ask for it.
+
+**Adding Workflows to an App you already made:** on the App's page, **Permissions & events >
+Repository permissions > Workflows: Read and write > Save changes**. Then, as the owner of the
+account the App is installed on, accept the new permission: **Settings > Applications > Installed
+GitHub Apps >** the App **> Configure**, and click **Review request** in the banner. Until then, the
+auto-merge workflow fails to get a token and Dependabot PRs wait for the owner.
+
+### Give the workflows the App's details
+
+In the repo, under **Settings > Secrets and variables > Actions**:
+
+| Kind     | Name                      | Value                                                        |
+| -------- | ------------------------- | ------------------------------------------------------------ |
+| Variable | `RELEASE_APP_CLIENT_ID`   | The App's Client ID (starts with `Iv`)                       |
+| Secret   | `RELEASE_APP_PRIVATE_KEY` | The whole contents of the `.pem` file, header lines included |
+
+Or with the GitHub CLI, from the repo root:
+
+```sh
+gh variable set RELEASE_APP_CLIENT_ID --body "<client id>"
+gh secret set RELEASE_APP_PRIVATE_KEY < path/to/private-key.pem
+```
+
+Then add the same two values as Dependabot secrets (next section), and delete the downloaded `.pem`
+file. If the key leaks, delete it on the App's page and generate a
+new one. Until both values are set, the Release Please workflow fails on every push to `main`. Nothing
+else is affected.
+
+To check the setup, run **Actions > Release Please > Run workflow**. It should pass. If there's a
+`feat:` or `fix:` commit since the last release, it opens or updates the Release PR, and CI and the
+PR title check should start on that PR on their own.
+
+### Dependabot secrets
+
+The [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge) workflow runs when Dependabot opens or
+updates a PR, and GitHub gives those runs only **Dependabot** secrets: not Actions secrets, and not
+Actions variables. So it needs its own copy of the App's details. Under **Settings > Secrets and
+variables > Dependabot > New repository secret**, add:
+
+| Name                      | Value                                                        |
+| ------------------------- | ------------------------------------------------------------ |
+| `RELEASE_APP_CLIENT_ID`   | The App's Client ID (starts with `Iv`)                       |
+| `RELEASE_APP_PRIVATE_KEY` | The whole contents of the `.pem` file, header lines included |
+
+Or with the GitHub CLI, from the repo root:
+
+```sh
+gh secret set RELEASE_APP_CLIENT_ID --app dependabot --body "<client id>"
+gh secret set RELEASE_APP_PRIVATE_KEY --app dependabot < path/to/private-key.pem
+```
+
+The client ID isn't secret, but Dependabot runs can't read variables, so it's a secret here. If you
+generate a new private key, update it in both places. Until both are set, the auto-merge workflow
+fails to get a token, and Dependabot PRs wait for the owner.
+
+## Board token
+
+[`board-status.yml`](../.github/workflows/board-status.yml) moves issues on the project board (see [Board status workflow](AUTODEV.md#board-status-workflow)). `GITHUB_TOKEN` can't edit a project, and the release GitHub App above doesn't help: GitHub documents App tokens for organization projects, and recommends a personal access token for a user-owned board. So the workflow reads a `BOARD_TOKEN` secret.
+
+1. **Your profile picture > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token (classic).**
+2. Name it (e.g. `board-status`), set the shortest expiry you're happy to renew, and tick the **`project`** and **`repo`** scopes. Nothing else.
+3. Copy the token, then add it as a repository secret named `BOARD_TOKEN`, under **Settings > Secrets and variables > Actions**, or with the GitHub CLI:
+
+   ```sh
+   gh secret set BOARD_TOKEN
+   ```
+
+4. To check it, add the `agent-working` label to a test issue on the board. It should move to "In progress", and the **Board status** run should pass.
+
+The token acts as you, so keep it to this one use. When it expires, the workflow fails on its next run: generate a new one and set the secret again. If the board belongs to an organization, a GitHub App with the organization's **Projects: Read and write** permission works instead, with `actions/create-github-app-token` in the workflow.
+
+Until the secret is set, the workflow warns that it isn't and moves nothing. Nothing else is affected.
+
 ## Other settings
 
 **Settings > General > Pull Requests**
 
-| Setting                            | Value                                                   |
-| ---------------------------------- | ------------------------------------------------------- |
-| Allow merge commits                | Off                                                     |
-| Allow squash merging               | On, with **Default commit message: Pull request title** |
-| Allow rebase merging               | Off                                                     |
-| Automatically delete head branches | On                                                      |
-| Allow auto-merge                   | Off                                                     |
+| Setting                                       | Value                                                   |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Allow merge commits                           | Off                                                     |
+| Allow squash merging                          | On, with **Default commit message: Pull request title** |
+| Allow rebase merging                          | Off                                                     |
+| Automatically delete head branches            | On                                                      |
+| Allow auto-merge                              | **On**                                                  |
+| Always suggest updating pull request branches | On                                                      |
+
+**Why "Always suggest updating" is on:** by default GitHub only shows a PR's **Update branch**
+button when branches must be up to date before merging. The `Protect main` ruleset turns that off
+(see "Why these values" above), so without this setting the button is hidden. **Update branch** is
+how a stale PR gets the latest `main`. That includes the Release PR, which release-please only
+rebuilds when a merge changes the changelog (a `ci:` or `docs:` commit doesn't).
+
+**Why "Allow auto-merge" is on:** the [Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge)
+workflow turns on auto-merge for Dependabot's patch and minor updates, and GitHub refuses unless the
+repo allows it. It only lets a PR merge once every required check has passed; it doesn't bypass the
+ruleset. To turn it on: **Settings > General > Pull Requests > Allow auto-merge**, tick the box (it
+saves on its own). Check with `gh api repos/OWNER/REPO --jq .allow_auto_merge`, which should print
+`true`.
+
+**Settings > Advanced Security > Dependabot**
+
+| Setting                     | Value  |
+| --------------------------- | ------ |
+| Dependabot alerts           | **On** |
+| Dependabot security updates | **On** |
+
+Security updates are PRs Dependabot opens as soon as an advisory is published for a dependency,
+whatever the version updates in `.github/dependabot.yml` say. The 3-day cooldown doesn't apply to
+them, so known security holes are fixed fast (see
+[Dependabot auto-merge](AUTODEV.md#dependabot-auto-merge)). To turn them on: **Settings > Advanced
+Security**, under **Dependabot**, click **Enable** next to **Dependabot alerts**, then next to
+**Dependabot security updates**. Check with `gh api repos/OWNER/REPO/automated-security-fixes`, which
+should print `"enabled":true`.
 
 **Settings > Actions > General > Workflow permissions**
 

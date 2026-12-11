@@ -6,7 +6,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\setup-labels.ps1 -RemoveOverlappingDefaults
 
 param(
-    [string]$Repo = "Psynapsyx/char-name-gen",
+    # TODO(template): your repo, as owner/name.
+    [string]$Repo = "Psynapsyx/agentic-template-vite-ts-pw",
     [switch]$RemoveOverlappingDefaults
 )
 
@@ -24,15 +25,22 @@ $labels = @(
     @{ Name = "priority:P3";        Color = "C2E0C6"; Description = "Low - someday" },
 
     # Area: which part of the project it touches
-    @{ Name = "area:generator";     Color = "BFD4F2"; Description = "Name generation logic and data" },
+    @{ Name = "area:app";           Color = "BFD4F2"; Description = "App logic and data" },
     @{ Name = "area:ui";            Color = "BFD4F2"; Description = "User interface" },
     @{ Name = "area:tests";         Color = "BFD4F2"; Description = "Test code and test infrastructure" },
     @{ Name = "area:ci";            Color = "BFD4F2"; Description = "CI/CD, GitHub Actions, deployment" },
     @{ Name = "area:docs";          Color = "BFD4F2"; Description = "Documentation" },
 
     # Workflow
-    @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Meets the Definition of Ready; an agent can pick it up" },
-    @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for Jameson" }
+    # agent-ready is the owner's approval for an agent to work an issue; only
+    # the owner adds it (see docs/AUTODEV.md). agent-created only shows where
+    # an issue came from.
+    @{ Name = "agent-ready";        Color = "0E8A16"; Description = "Approved by the owner for an agent to work on" },
+    @{ Name = "agent-created";      Color = "C5DEF5"; Description = "Opened by an agent" },
+    # agent-working is the lock /work-issue takes on an issue. It stays until
+    # the issue's PR is merged or closed (see .github/workflows/agent-lock.yml).
+    @{ Name = "agent-working";      Color = "FEF2C0"; Description = "An agent has this issue" },
+    @{ Name = "needs-human";        Color = "5319E7"; Description = "Blocked on a decision or question for the owner" }
 )
 
 foreach ($label in $labels) {

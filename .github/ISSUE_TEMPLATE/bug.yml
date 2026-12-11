@@ -16,8 +16,8 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Open the app
-        2. Select Elf
-        3. Click Generate
+        2. Change a setting
+        3. Reload the page
     validations:
       required: true
   - type: textarea
@@ -31,6 +31,16 @@ body:
     attributes:
       label: Actual result
       description: Include error messages, screenshots or console output.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: A checklist of concrete, checkable outcomes. Fill in the expected result.
+      value: |
+        - [ ] A test reproduces the bug and now passes
+        - [ ] <expected result happens>
     validations:
       required: true
   - type: dropdown

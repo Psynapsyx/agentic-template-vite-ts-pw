@@ -7,7 +7,7 @@ body:
     id: question
     attributes:
       label: Question to answer
-      placeholder: Which name-generation approach gives the most believable fantasy names - syllable tables or Markov chains?
+      placeholder: Where should the app keep user settings - localStorage, IndexedDB or the URL?
     validations:
       required: true
   - type: dropdown

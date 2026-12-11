@@ -1,32 +1,78 @@
 name: Issue checklist
 
-# When an issue is closed as completed (for example by a merged PR that says
-# "Closes #N") while some acceptance criteria are still unticked, reopen it
-# and list the open items. The project board's "Item reopened" workflow then
-# moves it from Done to In review.
+# Two checks on issue bodies. Every checkbox counts, under any heading or
+# none, except ones in fenced code blocks or HTML comments.
+#
+# - When an issue is closed as completed (for example by a merged PR that says
+#   "Closes #N") while any checkbox in its body is still unticked, reopen it and
+#   list the open items. The project board's "Item reopened" workflow then
+#   moves it from Done to In review.
+# - When an issue is opened, edited or closed as completed with no checkboxes
+#   at all, post one nudge comment asking for some, and keep it up to date.
+#   The nudge is deleted once the issue has a checkbox. It never reopens an
+#   issue.
+#
+# Each check has an autodev option in autodev.json (reopenUntickedIssues and
+# nudgeIssuesWithoutCheckboxes, see docs/AUTODEV.md). The options job reads
+# them from the default branch, and a check whose option is false is skipped.
 
 on:
   issues:
-    types: [closed]
+    types: [opened, edited, closed]
 
 permissions:
   contents: read
   issues: write
 
 jobs:
+  options:
+    name: Read autodev options
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      reopenUntickedIssues: ${{ steps.gate.outputs.reopenUntickedIssues }}
+      nudgeIssuesWithoutCheckboxes: ${{ steps.gate.outputs.nudgeIssuesWithoutCheckboxes }}
+    steps:
+      # The default branch's settings, so an issue event always uses the
+      # options that are merged.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            autodev.json
+            scripts/autodev
+          sparse-checkout-cone-mode: false
+
+      # Node 24 runs .ts files directly.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Logs each option's value, with a notice naming the option when it
+      # skips a job.
+      - id: gate
+        run: >-
+          node scripts/autodev/gate-jobs.ts
+          reopenUntickedIssues 'the "Reopen if checkboxes are unticked" job'
+          nudgeIssuesWithoutCheckboxes 'the "Nudge if there are no checkboxes" job'
+
   reopen-if-unticked:
-    name: Reopen if acceptance criteria are unticked
+    name: Reopen if checkboxes are unticked
+    needs: options
     # "not planned" and "duplicate" closes are left alone on purpose.
-    if: github.event.issue.state_reason == 'completed'
+    if: >-
+      needs.options.outputs.reopenUntickedIssues == 'true' &&
+      github.event.action == 'closed' && github.event.issue.state_reason == 'completed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # github-script v8 runs on Node 24, which imports .ts files directly.
       # The issue body is read from the event payload, never interpolated
       # into the script, so its contents can't inject code.
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const { findUncheckedCriteria, formatReopenComment } = await import(
@@ -36,7 +82,7 @@ jobs:
             const unchecked = findUncheckedCriteria(issue.body ?? '');
 
             if (unchecked.length === 0) {
-              core.info(`#${issue.number}: all acceptance criteria ticked.`);
+              core.info(`#${issue.number}: all checkboxes ticked.`);
               return;
             }
 
@@ -51,3 +97,46 @@ jobs:
               issue_number: issue.number,
               body: formatReopenComment(unchecked),
             });
+
+  nudge-if-no-checkboxes:
+    name: Nudge if there are no checkboxes
+    needs: options
+    # When the option is off, the whole job is skipped, so nudge comments
+    # already posted are left as they are.
+    if: >-
+      needs.options.outputs.nudgeIssuesWithoutCheckboxes == 'true' &&
+      (github.event.action != 'closed' || github.event.issue.state_reason == 'completed')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One run per issue at a time, so an edit straight after opening can't
+    # post a second nudge.
+    concurrency:
+      group: issue-checklist-nudge-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      # Editing a comment doesn't fire an "issues" event, so updating the
+      # nudge can't trigger this job again.
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { syncNudge } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/issue-checklist/checkboxNudge.ts`
+            );
+            const issue = context.payload.issue;
+            const target = { ...context.repo, issue_number: issue.number };
+
+            const result = await syncNudge(issue.body ?? '', {
+              list: () => github.paginate(github.rest.issues.listComments, target),
+              create: async (body) => {
+                await github.rest.issues.createComment({ ...target, body });
+              },
+              update: async (comment_id, body) => {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id, body });
+              },
+              remove: async (comment_id) => {
+                await github.rest.issues.deleteComment({ ...context.repo, comment_id });
+              },
+            });
+            core.info(`#${issue.number}: nudge ${result}.`);

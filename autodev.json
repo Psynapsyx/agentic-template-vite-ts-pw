@@ -1,0 +1,15 @@
+{
+  "$schema": "./autodev.schema.json",
+  "agentTicksCheckboxes": true,
+  "agentMovesBoardStatus": true,
+  "skipPlanApproval": true,
+  "agentCreatesIssues": true,
+  "agentFixesOwnPrs": true,
+  "parallelAgents": false,
+  "agentMergesPrs": true,
+  "agentMergesReleasePr": false,
+  "reopenUntickedIssues": true,
+  "nudgeIssuesWithoutCheckboxes": true,
+  "deployOnMerge": true,
+  "autoMergeDependabot": true
+}

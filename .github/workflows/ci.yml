@@ -13,21 +13,35 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Keep the steps below in step with the `check` script in package.json (`npm run check`).
+# It runs the same checks in the same order, apart from the Release PR check
+# below, which only applies to the template's Release PR; CI keeps them as separate steps so a
+# failure names the check and Playwright browsers can be installed before E2E.
 jobs:
   check:
     name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      # The template's Release PR must carry the default autodev options (#140,
+      # #150). It never runs in a project made from the template, so there is
+      # nothing to delete there. To fix a failure, run `npm run autodev:defaults`
+      # and commit it to the Release PR branch.
+      - name: Autodev options at defaults (Release PR)
+        if: >-
+          github.repository == 'Psynapsyx/agentic-template-vite-ts-pw' &&
+          startsWith(github.head_ref, 'release-please--')
+        run: npm run autodev:check
 
       - name: Dependency audit
         run: npm run audit
@@ -38,8 +52,17 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build
         run: npm run build
@@ -53,7 +76,7 @@ jobs:
 
       - name: Upload Playwright report
         if: failure() && steps.e2e.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

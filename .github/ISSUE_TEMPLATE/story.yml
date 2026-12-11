@@ -12,17 +12,18 @@ body:
     attributes:
       label: User story
       description: As a <type of user>, I want <goal> so that <reason>.
-      placeholder: As a game master, I want to generate 10 dwarf names at once so that I can name a whole party quickly.
+      placeholder: As a returning visitor, I want the app to remember my last settings so that I can pick up where I left off.
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Testable conditions, one per line. Given / When / Then works well. Every criterion should map to at least one test.
+      # TODO(template): this link is absolute because relative links don't work in an issue form. Point it at your repo.
+      description: 'Testable conditions, one per line. Given / When / Then works well. Every criterion should map to at least one test. Every checkbox must be ticked before the issue is closed, or the [issue-checklist workflow](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#continuous-integration) reopens it. Put optional items in plain bullets.'
       placeholder: |
-        - Given the Dwarf race is selected, when I click Generate, then 10 names are shown
-        - Given I click Generate twice, then the second list differs from the first
+        - [ ] Given I changed a setting, when I reload the page, then the setting keeps my value
+        - [ ] Given I have never visited before, when I open the app, then every setting has its default value
     validations:
       required: true
   - type: textarea

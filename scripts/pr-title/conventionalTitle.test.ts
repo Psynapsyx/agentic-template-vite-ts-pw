@@ -28,17 +28,23 @@ describe('checkPrTitle', () => {
     expect(checkPrTitle(title)).toEqual({ ok: true });
   });
 
+  // release-please (.github/workflows/release-please.yml) titles its Release
+  // PR like this. If the check rejected it, no release could be merged.
+  it('accepts the release-please Release PR title', () => {
+    expect(checkPrTitle('chore(main): release 0.1.0')).toEqual({ ok: true });
+  });
+
   it('accepts a breaking-change marker, with or without a scope', () => {
-    expect(checkPrTitle('feat!: drop old name format')).toEqual({ ok: true });
-    expect(checkPrTitle('feat(api)!: drop old name format')).toEqual({ ok: true });
+    expect(checkPrTitle('feat!: drop old settings format')).toEqual({ ok: true });
+    expect(checkPrTitle('feat(api)!: drop old settings format')).toEqual({ ok: true });
   });
 
   it('ignores surrounding whitespace', () => {
-    expect(checkPrTitle('  fix: trim names  ')).toEqual({ ok: true });
+    expect(checkPrTitle('  fix: trim whitespace  ')).toEqual({ ok: true });
   });
 
   it('rejects a type that is not allowed', () => {
-    const problems = problemsFor('feature: add elves');
+    const problems = problemsFor('feature: add search box');
 
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('`feature` is not an allowed type');
@@ -53,8 +59,8 @@ describe('checkPrTitle', () => {
 
   it.each([
     ['an issue-template title', '[Task] Check that PR titles follow Conventional Commits'],
-    ['plain prose', 'Add dwarf names'],
-    ['a space before the colon', 'feat : add dwarf names'],
+    ['plain prose', 'Add search box'],
+    ['a space before the colon', 'feat : add search box'],
     ['an empty title', ''],
   ])('rejects %s', (_label, title) => {
     const problems = problemsFor(title);
@@ -64,14 +70,14 @@ describe('checkPrTitle', () => {
   });
 
   it('rejects an empty scope', () => {
-    expect(problemsFor('feat(): add elves')).toEqual([
+    expect(problemsFor('feat(): add search box')).toEqual([
       'The scope in `()` is empty. Remove the brackets or put a scope in them.',
     ]);
   });
 
   it('rejects a missing space after the colon', () => {
-    expect(problemsFor('feat:add dwarf names')).toEqual([
-      'Put a space after the colon, e.g. `feat: add elves`.',
+    expect(problemsFor('feat:add search box')).toEqual([
+      'Put a space after the colon, e.g. `feat: add search box`.',
     ]);
   });
 
@@ -87,9 +93,9 @@ describe('checkPrTitle', () => {
 
 describe('formatFailureMessage', () => {
   it('quotes the title, lists the problems and links to the rules', () => {
-    const message = formatFailureMessage('Add elves', ['First problem', 'Second problem']);
+    const message = formatFailureMessage('Add search box', ['First problem', 'Second problem']);
 
-    expect(message).toContain('"Add elves" is not a Conventional Commit');
+    expect(message).toContain('"Add search box" is not a Conventional Commit');
     expect(message).toContain('- First problem\n- Second problem');
     expect(message).toContain(RULES_URL);
   });

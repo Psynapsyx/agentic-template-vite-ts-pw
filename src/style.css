@@ -1,15 +1,36 @@
 :root {
   color-scheme: light dark;
+  /* Explicit page colours, so the E2E tests (e2e/colour-scheme.spec.ts) and
+     the design don't depend on each browser's built-in defaults. light-dark()
+     picks the first value in light mode and the second in dark mode. */
+  --page-background: light-dark(#ffffff, #121212);
+  --page-text: light-dark(#1a1a1a, #ececec);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
 
 body {
   margin: 0;
+  background-color: var(--page-background);
+  color: var(--page-text);
 }
 
-main {
+/* main and footer share one centred column, so their text lines up. */
+main,
+footer {
   max-width: 40rem;
   margin: 0 auto;
   padding: 2rem 1rem;
+}
+
+footer {
+  /* Less vertical space than main. */
+  padding-block: 1rem;
+  font-size: 0.875rem;
+  /* Mixing the page's own text colour keeps contrast in light and dark mode. */
+  color: color-mix(in srgb, var(--page-text) 70%, var(--page-background));
+}
+
+footer p {
+  margin: 0;
 }
