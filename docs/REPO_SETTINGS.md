@@ -171,6 +171,24 @@ The client ID isn't secret, but Dependabot runs can't read variables, so it's a 
 generate a new private key, update it in both places. Until both are set, the auto-merge workflow
 fails to get a token, and Dependabot PRs wait for the owner.
 
+## Board token
+
+[`board-status.yml`](../.github/workflows/board-status.yml) moves issues on the project board (see [Board status workflow](AUTODEV.md#board-status-workflow)). `GITHUB_TOKEN` can't edit a project, and the release GitHub App above doesn't help: GitHub documents App tokens for organization projects, and recommends a personal access token for a user-owned board. So the workflow reads a `BOARD_TOKEN` secret.
+
+1. **Your profile picture > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token (classic).**
+2. Name it (e.g. `board-status`), set the shortest expiry you're happy to renew, and tick the **`project`** and **`repo`** scopes. Nothing else.
+3. Copy the token, then add it as a repository secret named `BOARD_TOKEN`, under **Settings > Secrets and variables > Actions**, or with the GitHub CLI:
+
+   ```sh
+   gh secret set BOARD_TOKEN
+   ```
+
+4. To check it, add the `agent-working` label to a test issue on the board. It should move to "In progress", and the **Board status** run should pass.
+
+The token acts as you, so keep it to this one use. When it expires, the workflow fails on its next run: generate a new one and set the secret again. If the board belongs to an organization, a GitHub App with the organization's **Projects: Read and write** permission works instead, with `actions/create-github-app-token` in the workflow.
+
+Until the secret is set, the workflow warns that it isn't and moves nothing. Nothing else is affected.
+
 ## Other settings
 
 **Settings > General > Pull Requests**

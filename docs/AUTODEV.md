@@ -10,6 +10,7 @@ This page covers:
 - [Merge options](#merge-options)
 - [Workflow options](#workflow-options)
 - [Changing an option](#changing-an-option)
+- [Resetting to the defaults](#resetting-to-the-defaults)
 - [What enforces an option](#what-enforces-an-option)
 - [Reading an option in a workflow](#reading-an-option-in-a-workflow)
 - [The hook](#the-hook)
@@ -35,7 +36,7 @@ The options are added by follow-up issues, one group at a time. **An option exis
 | Deploy to Pages after merges to `main`                   | `deployOnMerge`                | `true`  | workflow     | workflow switches              |
 | Auto-merge Dependabot patch and minor updates            | `autoMergeDependabot`          | `true`  | workflow     | Dependabot auto-merge          |
 | Agent ticks issue checkboxes                             | `agentTicksCheckboxes`         | `true`  | instructions | agent behaviour in /work-issue |
-| Agent moves board status                                 | `agentMovesBoardStatus`        | `true`  | instructions | agent behaviour in /work-issue |
+| Move issues on the board                                 | `agentMovesBoardStatus`        | `true`  | workflow     | board status workflow          |
 | Skip plan approval in `/work-issue`                      | `skipPlanApproval`             | `true`  | instructions | agent behaviour in /work-issue |
 | Agent creates issues                                     | `agentCreatesIssues`           | `true`  | instructions | agent behaviour in /work-issue |
 | Agent fixes its own PR's CI failures and review comments | `agentFixesOwnPrs`             | `true`  | instructions | agent behaviour in /work-issue |
@@ -49,14 +50,13 @@ These six options change how agents work an issue. **They're enforced by instruc
 
 Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
 
-| Option                  | Default | When it's `true`                                                                                             | When it's `false`                                                                                   |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `agentTicksCheckboxes`  | `true`  | Agents tick issue checkboxes they've verified, in any type of issue, and list how each was checked in the PR | Agents leave boxes alone, and list in the PR the items they believe are done, for the owner to tick |
-| `agentMovesBoardStatus` | `true`  | `/work-issue` moves the issue to "In progress" and "In review"                                               | The agent says which status moves the owner may want to make                                        |
-| `skipPlanApproval`      | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
-| `agentCreatesIssues`    | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
-| `agentFixesOwnPrs`      | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
-| `parallelAgents`        | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
+| Option                 | Default | When it's `true`                                                                                             | When it's `false`                                                                                   |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `agentTicksCheckboxes` | `true`  | Agents tick issue checkboxes they've verified, in any type of issue, and list how each was checked in the PR | Agents leave boxes alone, and list in the PR the items they believe are done, for the owner to tick |
+| `skipPlanApproval`     | `true`  | `/work-issue` goes straight from the issue to a PR, with its plan in the PR description                      | `/work-issue` proposes a plan and waits for approval                                                |
+| `agentCreatesIssues`   | `true`  | Agents file follow-up issues themselves, labelled `agent-created`, and add them to the board                 | Agents draft the issue text for the owner to file                                                   |
+| `agentFixesOwnPrs`     | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
+| `parallelAgents`       | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
 
 The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
 
@@ -131,7 +131,7 @@ The logic is in [scripts/autodev/merge.ts](../scripts/autodev/merge.ts).
 
 ## Workflow options
 
-These four options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All four default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) is new.
+These five options turn off automation that runs on its own. **Workflows enforce them:** each workflow has an `options` job that [reads its options](#reading-an-option-in-a-workflow), and each gated job is skipped when its option is `false`. All five default to `true`. The first three keep the behaviour the template had before they existed; [Dependabot auto-merge](#dependabot-auto-merge) and the [board status workflow](#board-status-workflow) are new.
 
 | Option                         | Workflow and job                                                                                        | When it's `false`                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -139,6 +139,7 @@ These four options turn off automation that runs on its own. **Workflows enforce
 | `nudgeIssuesWithoutCheckboxes` | [issue-checklist.yml](../.github/workflows/issue-checklist.yml): "Nudge if there are no checkboxes"     | No nudge comment is posted, updated or deleted                            |
 | `deployOnMerge`                | [deploy.yml](../.github/workflows/deploy.yml): the build, deploy and smoke test after CI passes on main | Nothing deploys after a merge. Running the workflow by hand still deploys |
 | `autoMergeDependabot`          | [dependabot-auto-merge.yml](../.github/workflows/dependabot-auto-merge.yml): "Turn on auto-merge"       | Every Dependabot PR waits for the owner to merge it                       |
+| `agentMovesBoardStatus`        | [board-status.yml](../.github/workflows/board-status.yml): "Move the board card"                        | No issue is moved on the board; the owner moves them                      |
 
 - **Where they're read from.** The issue-checklist workflow reads its options from the default branch, and so does the Dependabot auto-merge workflow. The deploy workflow reads `deployOnMerge` from the commit being deployed, the one CI tested, so the deploy and the setting always come from the same commit. None of them ever reads a PR's head (see [Reading an option in a workflow](#reading-an-option-in-a-workflow)).
 - **The log says why.** The `options` job logs each option's value. When one skips a job, it adds a notice that names the option, for example `deployOnMerge is false in autodev.json: skipping the deploy.`, which shows in the run's summary. The skipped job itself shows as skipped.
@@ -147,6 +148,18 @@ These four options turn off automation that runs on its own. **Workflows enforce
 - GitHub's own board workflows ("Item closed", "Item reopened") aren't covered. They're set on the board, not in this repo.
 
 The logic is in [scripts/autodev/gate.ts](../scripts/autodev/gate.ts), and its entry point is [scripts/autodev/gate-jobs.ts](../scripts/autodev/gate-jobs.ts).
+
+### Board status workflow
+
+[board-status.yml](../.github/workflows/board-status.yml) moves issues on the project board, so no agent needs `gh project`. Its GraphQL calls are blocked in cloud agent sessions, and a workflow isn't blocked.
+
+- **"In progress"** when an issue gets the `agent-working` label.
+- **"In review"** when a PR that closes an issue is opened, reopened or marked ready. It finds the issues the way the [agent-lock workflow](../.github/workflows/agent-lock.yml) does: the ones the PR's body closes, the one in its branch name and the one at the end of its title.
+- **"Done"** is still GitHub's own board workflow, when the PR is merged.
+- **The board** is the one linked as "Board:" in [CLAUDE.md](../CLAUDE.md), read from the default branch.
+- **It needs a token.** `GITHUB_TOKEN` can't edit a project, so the workflow uses a `BOARD_TOKEN` secret: a classic personal access token with the `project` and `repo` scopes, which GitHub recommends for a user-owned board. The release GitHub App doesn't fit: GitHub documents App tokens for organization projects only. See [Board token](REPO_SETTINGS.md#board-token). Without the secret the run warns and moves nothing.
+- **Fork PRs never move anything.** The workflow ignores PRs from forks, which get no secrets.
+- **`/work-issue` still tries `gh project`** as a fallback. Moving a card twice is harmless, and when its GraphQL call is blocked, the agent skips the move and carries on, since the workflow does it.
 
 ### Dependabot auto-merge
 
@@ -183,24 +196,16 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 - An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
 - Change it through a PR like any other file. Workflows read the options from the default branch, or from the commit being deployed, so a change takes effect once it's merged, not while it's in the PR.
 - Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
+- **There are no local overrides.** A gitignored override file used to exist. It changed rules without any visible change, and cloud agent sessions couldn't see it, so it was removed. To change an option, commit a change to `autodev.json`, so the change is visible and reviewed.
+- **The template's defaults and this repo's values can differ on purpose.** The defaults in [options.ts](../scripts/autodev/options.ts) and this document are what a project made from the template starts with. This repo's own `autodev.json` sets `agentMergesPrs` to `true`, while the template default is `false`. Releases of the template, and projects made from it, must carry the defaults: see the next section.
 
-### Trying an option locally: `autodev.local.json`
+## Resetting to the defaults
 
-To try an option on your own machine without changing the committed settings, put it in `autodev.local.json` at the repo root. It's in `.gitignore`, so it never shows up as a change, never gets committed and isn't copied into projects made from the template. It works like Claude Code's `.claude/settings.local.json`:
+`npm run autodev:defaults` rewrites `autodev.json` so every option has its default from [options.ts](../scripts/autodev/options.ts), keeping `$schema`, and prints each option it changed. It covers every option in the table, including ones added later. `npm run autodev:check` exits with an error naming each option that isn't at its default. The logic is in [scripts/autodev/defaults.ts](../scripts/autodev/defaults.ts), with unit tests.
 
-```json
-{
-  "$schema": "./autodev.schema.json",
-  "agentMergesPrs": true
-}
-```
-
-- **A key it sets wins over `autodev.json`.** Keys it leaves out keep their value from `autodev.json`, or their default.
-- **It's checked like `autodev.json`.** If it has an unknown key, a value that isn't `true` or `false`, or isn't valid JSON, the hook warns and ignores it, using `autodev.json` alone. If `autodev.json` itself is invalid, the hook uses the defaults and ignores the local file too.
-- **It only affects your machine:** the [hook](#the-hook), and the options agents follow from their [instructions](#what-enforces-an-option), because CLAUDE.md and `/work-issue` tell them to read both files. Agents never create or change it unless an issue asks them to.
-- **Workflows never see it.** They run on GitHub and read the committed `autodev.json` through [read-option.ts](../scripts/autodev/read-option.ts), which ignores the local file. To change a workflow option, change `autodev.json`.
-- **The hook says when it's used.** When a value from the local file decides a command, the hook's message says so: in the block message if it blocks the command, or in a message to you if it allows it, for example `allowed because "agentMergesPrs": true is set in autodev.local.json`.
-- An agent could still edit the file itself, because the hook only checks shell commands, not file edits. The same is true of `autodev.json`.
+- **Releases.** On release-please's Release PR in the template repo only, CI's "Autodev options at defaults" step runs `npm run autodev:check`, so a Release PR that would ship non-default options fails a required check. To fix it, run `npm run autodev:defaults` and commit the result to the Release PR branch. release-please force-pushes that branch whenever `main` changes, which drops the commit, so do this once the Release PR is ready to merge. After the release, set this repo's values back in a normal PR. The step is skipped on every other PR and in projects made from the template, so there is nothing to delete there.
+- **Projects made from the template.** The setup steps in the README ("Using this template") start with `npm run autodev:defaults`, which the agent or person doing the setup runs.
+- **The committed-settings test.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) also passes when every option is at its default, which is the Release PR's state.
 
 ## What enforces an option
 
@@ -220,7 +225,7 @@ Each option takes effect in one of three ways. They're not equally strong.
 node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'
 ```
 
-[scripts/autodev/read-option.ts](../scripts/autodev/read-option.ts) just prints one option's value, `true` or `false`, for anything else a script needs. Both ignore `autodev.local.json`.
+[scripts/autodev/read-option.ts](../scripts/autodev/read-option.ts) just prints one option's value, `true` or `false`, for anything else a script needs.
 
 **Read the options from the default branch, or from the commit being deployed, never from a PR's head.** If a workflow read `autodev.json` from the PR it runs on, the PR could change the options that apply to itself, for example turning on auto-merge for its own merge. So read the options in a job of their own that checks out a trusted ref, and gate the real job on its output:
 
@@ -263,7 +268,7 @@ Outputs are strings, so compare with `'true'`, not `true`. Jobs that `need` the 
 
 ## The hook
 
-[scripts/autodev/hook.ts](../scripts/autodev/hook.ts) is a Claude Code `PreToolUse` hook, registered in [.claude/settings.json](../.claude/settings.json) for the Bash and PowerShell tools. Before an agent runs a command, the hook loads `autodev.json`, with any [local overrides](#trying-an-option-locally-autodevlocaljson) from `autodev.local.json` on top, and checks the command against the rules in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts).
+[scripts/autodev/hook.ts](../scripts/autodev/hook.ts) is a Claude Code `PreToolUse` hook, registered in [.claude/settings.json](../.claude/settings.json) for the Bash and PowerShell tools. Before an agent runs a command, the hook loads `autodev.json` and checks the command against the rules in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts).
 
 - **A rule tied to an option** blocks its commands while the option is `false`.
 - **An always-on rule** blocks its commands whatever the options say. The trust gate is one.

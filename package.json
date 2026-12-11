@@ -14,6 +14,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "autodev:defaults": "node scripts/autodev/reset-defaults.ts",
+    "autodev:check": "node scripts/autodev/reset-defaults.ts --check",
     "audit": "audit-ci --config audit-ci.jsonc",
     "check": "npm run audit && npm run lint && npm run format:check && npm run test:coverage && npm run build && npm run test:e2e"
   },

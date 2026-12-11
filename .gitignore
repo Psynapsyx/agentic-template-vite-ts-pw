@@ -151,9 +151,6 @@ vite.config.ts.timestamp-*
 # Claude Code personal settings (shared .claude/ files stay committed)
 .claude/settings.local.json
 
-# autodev local overrides: only the hook reads them (see docs/AUTODEV.md)
-autodev.local.json
-
 # Playwright
 playwright-report/
 test-results/

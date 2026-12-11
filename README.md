@@ -46,6 +46,20 @@ Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vi
 
 Before the first end-to-end run, install the Playwright browser once with `npx playwright install chromium`. After a run, open the HTML report with `npx playwright show-report`.
 
+### End-to-end tests in a cloud agent session
+
+A cloud agent sandbox (Claude Code on the web) comes with Chromium already installed, but often a different revision from the one this repo's Playwright wants, and it can't download another, so `npm run test:e2e` and `npm run check` fail with `Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-<revision>`. CI is unaffected. To run the tests anyway, point Playwright at a folder of links to the installed browsers, named for the revisions it asks for. The revision numbers below come from the error message (what Playwright wants: 1255 and 1013) and from `ls /opt/pw-browsers` (what is installed: 1243 and 1011), so use the numbers you see:
+
+```sh
+mkdir /tmp/pwb
+ln -s /opt/pw-browsers/chromium_headless_shell-1243 /tmp/pwb/chromium_headless_shell-1255   # wanted revision <- installed one
+ln -s /opt/pw-browsers/chromium-1243 /tmp/pwb/chromium-1255
+ln -s /opt/pw-browsers/ffmpeg-1011 /tmp/pwb/ffmpeg-1013                                      # failure videos need ffmpeg too
+PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npx playwright test --trace off
+```
+
+This ran all six tests in a cloud session without changing the repo. If a different Chromium revision behaves differently from CI's, or the links don't work, don't change the tests or the config to get past it: say in the PR's "How it was tested" section that the end-to-end tests ran only in CI.
+
 ## Coverage
 
 CI runs `npm run test:coverage` instead of `npm test`. It prints a coverage summary in the log, uploads the HTML report as the `coverage-report` artifact, and fails if lines, functions or statements fall below 90%, or branches below 85%. The thresholds are in `test.coverage.thresholds` in [vite.config.ts](vite.config.ts); raise them as the project grows. `src/main.ts`, the DOM entry point, is excluded because the Playwright tests cover it. Don't use `thresholds.autoUpdate`: it rewrites the config during test runs.
@@ -81,7 +95,7 @@ PLAYWRIGHT_BASE_URL=https://psynapsyx.github.io/agentic-template-vite-ts-pw/ npx
 Versions, [CHANGELOG.md](CHANGELOG.md) (created with the first release) and [GitHub Releases](https://github.com/Psynapsyx/agentic-template-vite-ts-pw/releases) are managed by [release-please](https://github.com/googleapis/release-please). Nobody edits the version or the changelog by hand.
 
 1. On every push to `main`, [.github/workflows/release-please.yml](.github/workflows/release-please.yml) reads the commits since the last release. If any of them call for a release, it opens a **Release PR** titled like `chore(main): release 0.2.0`, or updates the one already open. The PR bumps `version` in `package.json` and `package-lock.json`, updates `.template-version` (see [Using this template](#using-this-template)) and adds the new entries to `CHANGELOG.md`.
-2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)).
+2. CI runs on the Release PR like on any other PR. It's opened with a GitHub App token for this reason (setup in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases)). In this template repo it also checks that `autodev.json` is at its defaults; if that fails, run `npm run autodev:defaults` and commit the result to the Release PR branch. After the release, a normal PR sets this repo's values back (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)).
 3. Nothing is released until the Release PR is merged. Merging it creates a `v<version>` tag (e.g. `v0.2.0`) and publishes a GitHub Release named the same, with the same notes.
 
 <!-- TODO(template): delete this paragraph. It's about the template's own first release. -->
@@ -119,23 +133,24 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 
 1. **Create the repo.** On the template's page, click **Use this template > Create a new repository**. Make it public: GitHub Pages and rulesets need a paid plan for private repos.
 2. **Open the setup issue.** Create an issue in the new repo with the body of [docs/examples/setup-project.md](docs/examples/setup-project.md).
-3. **Fill in every placeholder.** Each one holds the template's own value, so the template keeps building and deploying, and is marked `TODO(template)` where the file type allows a comment. Replace each value and remove its marker. `git grep -n "TODO(template)"` finds the marked ones, and [the table below](#placeholders) lists them all.
-4. **Reset the release files**, so the project starts with no releases:
+3. **Reset `autodev.json` to the defaults.** Run `npm run autodev:defaults` and commit the result. The template repo's own `autodev.json` may differ from the defaults on purpose, so a project must not inherit it. An agent doing the setup runs this first, before any other step. The script sets every option to its default in [options.ts](scripts/autodev/options.ts) and prints the ones it changed (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)).
+4. **Fill in every placeholder.** Each one holds the template's own value, so the template keeps building and deploying, and is marked `TODO(template)` where the file type allows a comment. Replace each value and remove its marker. `git grep -n "TODO(template)"` finds the marked ones, and [the table below](#placeholders) lists them all.
+5. **Reset the release files**, so the project starts with no releases:
    - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
    - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
    - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
-5. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
-6. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
+6. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
+7. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
    - Link the copy to the new repo: in the repo's **Projects** tab, click **Link a project** and pick the copy.
    - If you want new issues added to the board automatically, turn the **Auto-add to project** workflow back on (**... > Workflows**) with a filter like `is:issue,pr is:open` for the new repo.
    - Put the board's URL in the Project section of `CLAUDE.md` (a placeholder in step 3).
-7. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
-8. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
-9. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
-10. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
-11. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
-12. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
-13. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
+8. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
+9. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
+10. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).
+11. **Set up the release App.** Create a GitHub App, or install an existing one on the new repo, and set the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret, as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#github-app-for-releases).
+12. **Apply the other repo settings.** Everything else in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md) that "Use this template" doesn't copy: pull request merge options, Actions workflow permissions and the `github-pages` environment.
+13. **Review `autodev.json`.** Its options decide how much agents and automation do without you: merging, deploying, skipping plan approval and so on. Check each one is set the way you want for this project, as described in [docs/AUTODEV.md](docs/AUTODEV.md). Add the `agent-ready` label to an issue to let an agent work it.
+14. **Replace this section.** In the new project's README, replace "Using this template" with one line saying which template version the project was made from, with a link to the template. Then delete `docs/examples/setup-project.md` and `scripts/template/`, which only check this section.
 
 ### Placeholders
 

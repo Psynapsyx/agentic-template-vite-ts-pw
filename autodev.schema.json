@@ -16,7 +16,7 @@
     "agentMovesBoardStatus": {
       "type": "boolean",
       "default": true,
-      "description": "/work-issue moves issues to \"In progress\" and \"In review\" on the project board. When false, the agent says which moves the owner may want to make."
+      "description": "A workflow moves issues to \"In progress\" and \"In review\" on the project board. When false, nothing moves them, and /work-issue says which moves the owner may want to make."
     },
     "skipPlanApproval": {
       "type": "boolean",

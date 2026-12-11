@@ -1,16 +1,14 @@
 // Claude Code PreToolUse hook for the Bash and PowerShell tools, registered in
-// .claude/settings.json. It loads autodev.json, with the owner's local
-// overrides from autodev.local.json on top, and blocks commands that a rule in
-// rules.ts forbids under that config. See docs/AUTODEV.md.
+// .claude/settings.json. It loads autodev.json and blocks commands that a rule
+// in rules.ts forbids under that config. See docs/AUTODEV.md.
 //
 // Run with Node 24, which runs .ts files directly:
 //   node scripts/autodev/hook.ts < event.json
 //
 // It reads the hook event as JSON on stdin. To block a command it prints a
 // "deny" decision, whose reason the agent sees. Otherwise it prints nothing,
-// or only a message for the user (a warning, or that a local override allowed
-// the command), and the command goes through Claude Code's usual permission
-// checks.
+// or only a warning for the user, and the command goes through Claude Code's
+// usual permission checks.
 //
 // It never crashes the session: if it can't read the config it uses the
 // defaults and says so, and any other error lets the command through with a
@@ -24,7 +22,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { CONFIG_FILE, LOCAL_CONFIG_FILE, loadConfig } from './config.ts';
+import { CONFIG_FILE, loadConfig } from './config.ts';
 import { hookOutput } from './hookOutput.ts';
 import { withTimeBudget } from './merge.ts';
 import { evaluate, RULES } from './rules.ts';
@@ -74,7 +72,7 @@ async function main() {
   const command = event?.tool_input?.command;
   if (typeof command !== 'string') return {};
 
-  const loaded = loadConfig(await readRootFile(CONFIG_FILE), await readRootFile(LOCAL_CONFIG_FILE));
+  const loaded = loadConfig(await readRootFile(CONFIG_FILE));
   const cwd = typeof event.cwd === 'string' ? event.cwd : process.cwd();
   const decision = evaluate(command, loaded.config, RULES, ghRunner(cwd));
   return hookOutput(decision, loaded);

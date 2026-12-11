@@ -35,7 +35,7 @@ jobs:
     steps:
       # The default branch's settings, so an issue event always uses the
       # options that are merged.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: |
@@ -45,7 +45,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # Node 24 runs .ts files directly.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
@@ -67,12 +67,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # github-script v8 runs on Node 24, which imports .ts files directly.
       # The issue body is read from the event payload, never interpolated
       # into the script, so its contents can't inject code.
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const { findUncheckedCriteria, formatReopenComment } = await import(
@@ -114,11 +114,11 @@ jobs:
       group: issue-checklist-nudge-${{ github.event.issue.number }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Editing a comment doesn't fire an "issues" event, so updating the
       # nudge can't trigger this job again.
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const { syncNudge } = await import(
