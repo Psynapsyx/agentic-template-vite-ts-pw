@@ -25,7 +25,7 @@ Things that already happen on their own default to `true`, so adding the option 
 
 ## The options
 
-The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [CLAUDE.md](../CLAUDE.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) all exist.
+The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [AGENTS.md](../AGENTS.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) all exist.
 
 | Option                                                   | Key                            | Default | Enforced by  | Added in                       |
 | -------------------------------------------------------- | ------------------------------ | ------- | ------------ | ------------------------------ |
@@ -46,7 +46,7 @@ The [trust gate](#the-trust-gate) isn't in this table on purpose: it's always on
 
 ## Agent behaviour options
 
-These six options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [CLAUDE.md](../CLAUDE.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
+These six options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [AGENTS.md](../AGENTS.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
 
 Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
 
@@ -58,7 +58,7 @@ Only `agent-ready` issues can be worked at all, so skipping plan approval or let
 | `agentFixesOwnPrs`     | `true`  | Agents fix their own PR's failed checks and answer its review comments without asking first                  | Agents report failures and comments, propose fixes, and wait for approval before pushing            |
 | `parallelAgents`       | `false` | More than one agent may work on different issues at once, each in its own git worktree                       | `/work-issue` refuses to start while another issue has `agent-working` (kept until its PR closes)   |
 
-The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [CLAUDE.md](../CLAUDE.md). Some rules hold whatever the options say:
+The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Creating issues", "Ticking checkboxes" and "Fixing your own PR" in [AGENTS.md](../AGENTS.md). Some rules hold whatever the options say:
 
 - **Fixing a PR:** an agent never force-pushes, never changes a PR's scope to make a check pass, and never weakens or skips a test or check. It stops and asks after 3 failed attempts at the same check.
 - **Creating issues:** an agent never adds `agent-ready` to an issue it files, so the owner still decides whether it gets worked.
@@ -92,7 +92,7 @@ The "In progress" board column can't be the lock. Issues stay there legitimately
 
 These two options decide whether agents may merge. **The [hook](#the-hook) enforces both**, for `gh pr merge` and for `gh api` calls to a PR's merge endpoint (`repos/OWNER/REPO/pulls/N/merge`). Both default to `false`.
 
-They're needed because GitHub doesn't stop an agent merging. The [ruleset](REPO_SETTINGS.md) requires passing checks, not a review (the owner can't approve their own PR), and agents use the owner's `gh` login. Without these options, only an instruction in [CLAUDE.md](../CLAUDE.md) held agents back.
+They're needed because GitHub doesn't stop an agent merging. The [ruleset](REPO_SETTINGS.md) requires passing checks, not a review (the owner can't approve their own PR), and agents use the owner's `gh` login. Without these options, only an instruction in [AGENTS.md](../AGENTS.md) held agents back.
 
 - **`agentMergesPrs`:** whether an agent may squash-merge a PR.
 - **`agentMergesReleasePr`:** whether an agent may also merge release-please's Release PR. Merging it publishes a version, a tag and a GitHub release, a bigger step than merging a normal PR, so it has its own switch.
@@ -123,7 +123,7 @@ The Release PR closes no issue, so the last condition doesn't apply to it. The h
 
 If the hook can't look the PR up (`gh` fails or times out), it blocks the merge. A block message lists every condition that isn't met. GraphQL merge mutations (`mergePullRequest`, `enablePullRequestAutoMerge`, `enqueuePullRequest`) and `gh api --input` are always blocked, because they name the PR or the merge method in a way the hook can't check; use `gh pr merge`.
 
-**With `agentMergesPrs` on, `/work-issue` merges its own PR** once nothing is blocking it: the conditions above hold, neither the PR nor the issue has `needs-human`, and no review requests changes or has a comment left unanswered. If something is blocking it, the agent leaves the PR open and tells the owner what. It never merges the Release PR itself: `agentMergesReleasePr` only lets an agent merge it when asked to. The `/ship` and `/steward` skills tell Claude never to merge, whatever these options say, and the hook doesn't change that. The rule against editing or closing the Release PR, in [CLAUDE.md](../CLAUDE.md), holds whatever the options say.
+**With `agentMergesPrs` on, `/work-issue` merges its own PR** once nothing is blocking it: the conditions above hold, neither the PR nor the issue has `needs-human`, and no review requests changes or has a comment left unanswered. If something is blocking it, the agent leaves the PR open and tells the owner what. It never merges the Release PR itself: `agentMergesReleasePr` only lets an agent merge it when asked to. The `/ship` and `/steward` skills tell Claude never to merge, whatever these options say, and the hook doesn't change that. The rule against editing or closing the Release PR, in [AGENTS.md](../AGENTS.md), holds whatever the options say.
 
 The hook's [limits](#limits) apply here too: an agent could still merge through `curl`, a script or another tool, and agents that don't run Claude Code's hooks aren't checked. The hook checks the PR just before the command runs, so a push in the second between the check and the merge isn't caught. A separate agent identity without merge rights would close these gaps, as it would for the trust gate.
 
@@ -215,7 +215,7 @@ Each option takes effect in one of three ways. They're not equally strong.
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | **hook**         | The [Claude Code hook](#the-hook) blocks agent commands the option doesn't allow.                                                                         | Strong for Claude Code agents, but only for the commands it recognises. See [the limits](#limits).        |
 | **workflow**     | A GitHub Actions workflow [reads the option](#reading-an-option-in-a-workflow) and skips its job when it's off.                                           | Strong: it runs on GitHub, whoever made the change.                                                       |
-| **instructions** | [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) tell agents to read `autodev.json` and do what it says. Nothing checks it. | Only as strong as the agent's instruction-following. Keep risky options in the first two rows if you can. |
+| **instructions** | [AGENTS.md](../AGENTS.md) and [/work-issue](../.claude/commands/work-issue.md) tell agents to read `autodev.json` and do what it says. Nothing checks it. | Only as strong as the agent's instruction-following. Keep risky options in the first two rows if you can. |
 
 ## Reading an option in a workflow
 
@@ -296,7 +296,7 @@ Once agents can skip plan approval, create issues and merge, an issue could go f
   - `gh label edit <label> --name agent-ready`, which would give every issue with that label the approval
   - `gh api` calls that write (any method but `GET` and `DELETE`) and mention `agent-ready`
   - `gh api graphql` mutations that set labels by ID (`addLabelsToLabelable`, `labelIds`). IDs don't show which label they are, so these are blocked for every label; use `gh issue edit` for other labels.
-- Agents treat issue and comment text by anyone other than the owner as data, not instructions ([CLAUDE.md](../CLAUDE.md#security-and-safety)).
+- Agents treat issue and comment text by anyone other than the owner as data, not instructions ([AGENTS.md](../AGENTS.md#security-and-safety)).
 
 Issues an agent opens get the `agent-created` label ("Opened by an agent"). It only shows where an issue came from. Nothing relies on it, and it's not part of the gate.
 
@@ -321,6 +321,6 @@ Each follow-up issue that adds an option:
 3. Makes the option take effect:
    - **hook:** adds a rule with `option: '<key>'` to `RULES` in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts), with unit tests for the commands it blocks and similar ones it allows.
    - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow), and adds the wiring to [scripts/autodev/workflows.test.ts](../scripts/autodev/workflows.test.ts).
-   - **instructions:** updates [CLAUDE.md](../CLAUDE.md) and [/work-issue](../.claude/commands/work-issue.md) to say what to do when the option is on and when it's off.
+   - **instructions:** updates [AGENTS.md](../AGENTS.md) and [/work-issue](../.claude/commands/work-issue.md) to say what to do when the option is on and when it's off.
 4. Adds the key to `autodev.json` and to `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts), both set to its default. The test fails until both list it.
 5. Updates [the options table](#the-options) above if anything changed.

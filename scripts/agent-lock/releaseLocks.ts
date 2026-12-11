@@ -35,7 +35,7 @@ const ISSUE_REF = String.raw`(?:https://github\.com/([\w.-]+)/([\w.-]+)/issues/|
  * - issues its body closes with a closing keyword ("Closes #12", "fixes: #12"),
  *   ignoring fenced code blocks, inline code spans and HTML comments, as
  *   GitHub does;
- * - the issue in its branch name, `<type>/<number>-<slug>` (see CLAUDE.md);
+ * - the issue in its branch name, `<type>/<number>-<slug>` (see AGENTS.md);
  * - the issue at the end of its title, `feat: add search box (#12)`.
  *
  * Other mentions of an issue in the body don't count: "Follow-up: #13" names

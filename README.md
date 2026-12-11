@@ -2,7 +2,7 @@
 
 # Agentic Template
 
-A template for building a browser app with AI agents. It comes with Vite + TypeScript on Node, Vitest and Playwright tests, ESLint and Prettier, GitHub Actions CI, GitHub Pages deploys, release-please releases, and an issue-to-PR workflow for AI agents. It is also a learning and portfolio project. See [CLAUDE.md](CLAUDE.md) for how work flows.
+A template for building a browser app with AI agents. It comes with Vite + TypeScript on Node, Vitest and Playwright tests, ESLint and Prettier, GitHub Actions CI, GitHub Pages deploys, release-please releases, and an issue-to-PR workflow for AI agents. It is also a learning and portfolio project. See [AGENTS.md](AGENTS.md) (and [CLAUDE.md](CLAUDE.md) for Claude Code) for how work flows.
 
 The app is a minimal sample, built with TypeScript (strict mode) and Vite, with no UI framework.
 
@@ -139,7 +139,7 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
    - `package.json`: set `"version"` back to `"0.1.0"`, then run `npm install` so `package-lock.json` matches.
    - `CHANGELOG.md`: delete it. release-please creates a fresh one with the first release.
    - `.release-please-manifest.json`: set it to `{}`. With an empty manifest, the first release uses `initial-version` (`0.1.0`) from `release-please-config.json`.
-6. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `CLAUDE.md` (step 9 of "How work flows").
+6. **Keep the template version.** `.template-version` already holds the version the project was made from. Remove it from `extra-files` in `release-please-config.json`, so the project's own releases don't overwrite it, and remove it from the release-please files listed in `AGENTS.md` (step 9 of "How work flows").
 7. **Copy the board.** A project board belongs to a user or organisation, not a repo, so "Use this template" doesn't copy it. Open the template's board and use **... > Make a copy**. The copy keeps views, custom fields and configured workflows, but not items, collaborators, repository links or the auto-add workflow. Then:
    - Link the copy to the new repo: in the repo's **Projects** tab, click **Link a project** and pick the copy.
    - If you want new issues added to the board automatically, turn the **Auto-add to project** workflow back on (**... > Workflows**) with a filter like `is:issue,pr is:open` for the new repo.
@@ -160,7 +160,8 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
 | `index.html`                            | The page `<title>` and `h1`                                                                               |
 | `e2e/smoke.spec.ts`                     | The title and heading the smoke test expects (they must match `index.html`)                               |
 | `README.md`                             | The name and description, live site, clone URL and paths, and the Releases link                           |
-| `CLAUDE.md`                             | The Project section: what the project is, its owner, and its board link                                   |
+| `AGENTS.md`                             | The Project section: what the project is and its owner                                                    |
+| `CLAUDE.md`                             | The Project section's board link, and what is specific to Claude Code                                     |
 | `LICENSE`                               | The copyright holder and year                                                                             |
 | `.github/pull_request_template.md`      | The absolute link to the Definition of Done                                                               |
 | `.github/ISSUE_TEMPLATE/task.yml`       | The absolute link to the README in the `Done when` description                                            |

@@ -34,7 +34,7 @@ export interface OptionDefinition {
  */
 export const OPTIONS: readonly OptionDefinition[] = [
   // Agent behaviour (#99). Instructions only: .claude/commands/work-issue.md,
-  // CLAUDE.md and the PR template say what to do either way.
+  // AGENTS.md and the PR template say what to do either way.
   {
     key: 'agentTicksCheckboxes',
     default: true,

@@ -1,7 +1,7 @@
 <!--
   PR title: a Conventional Commit, e.g. "feat: add search box (#12)". It becomes the commit on main and decides the changelog:
   only feat: (Features), fix: (Bug Fixes) and ! (Breaking Changes) are listed. Anything that gives a template user something new,
-  such as tooling, CI or a workflow, is feat:, even if app users never see it. See "Choosing the PR title type" in CLAUDE.md.
+  such as tooling, CI or a workflow, is feat:, even if app users never see it. See "Choosing the PR title type" in AGENTS.md.
 -->
 
 ## Summary
@@ -29,7 +29,7 @@ Closes #
 
 <!--
   If the agent ticked boxes in the issue: each ticked item and how it was checked (a test name, a command and its output, or a link).
-  Otherwise: the items believed done, for the owner to tick. See "Ticking checkboxes" in CLAUDE.md.
+  Otherwise: the items believed done, for the owner to tick. See "Ticking checkboxes" in AGENTS.md.
 -->
 
 ## Open questions

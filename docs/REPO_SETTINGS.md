@@ -8,7 +8,7 @@ Current as of #98. If you change a setting on GitHub, update this file in the sa
 
 ## Ruleset: Protect main
 
-This ruleset enforces the "never push to `main`" and "CI must pass" rules from `CLAUDE.md`. Agents
+This ruleset enforces the "never push to `main`" and "CI must pass" rules from `AGENTS.md`. Agents
 push with the owner's credentials, so without it nothing would stop a mistaken direct push.
 
 The exported ruleset is in [`rulesets/protect-main.json`](rulesets/protect-main.json).
