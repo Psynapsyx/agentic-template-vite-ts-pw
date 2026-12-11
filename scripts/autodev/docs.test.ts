@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import configText from '../../autodev.json?raw';
 import claudeMd from '../../CLAUDE.md?raw';
+import agentsMd from '../../AGENTS.md?raw';
 import autodevDoc from '../../docs/AUTODEV.md?raw';
 import workIssue from '../../.claude/commands/work-issue.md?raw';
 import definitionOfDone from '../../docs/DEFINITION_OF_DONE.md?raw';
@@ -26,9 +27,9 @@ describe('autodev options', () => {
   });
 
   it.each(OPTIONS.filter((option) => option.enforcedBy === 'instructions').map((o) => [o.key]))(
-    '%s, enforced by instructions, is in CLAUDE.md or /work-issue',
+    '%s, enforced by instructions, is in AGENTS.md or /work-issue',
     (key) => {
-      expect(`${claudeMd}\n${workIssue}`).toContain(`\`${key}\``);
+      expect(`${agentsMd}\n${workIssue}`).toContain(`\`${key}\``);
     },
   );
 });
@@ -118,7 +119,7 @@ describe('issues worked before (#103)', () => {
 
   it.each([
     ['/work-issue', workIssue],
-    ['CLAUDE.md', claudeMd],
+    ['AGENTS.md', agentsMd],
   ])('%s says never to remove a checkbox', (_name, text) => {
     expect(text).toContain('Never remove a checkbox');
   });
@@ -126,8 +127,8 @@ describe('issues worked before (#103)', () => {
   it.each([
     ['4', 'Check for earlier work'],
     ['6', 'Open questions'],
-  ])('step %s cited in CLAUDE.md is "%s" in /work-issue', (step, heading) => {
-    expect(claudeMd).toContain(`Step ${step} of \`.claude/commands/work-issue.md\``);
+  ])('step %s cited in AGENTS.md is "%s" in /work-issue', (step, heading) => {
+    expect(agentsMd).toContain(`Step ${step} of \`.claude/commands/work-issue.md\``);
     expect(workIssue).toContain(`## ${step}. ${heading}`);
   });
 });
@@ -259,7 +260,7 @@ describe('bug and spike steps in /work-issue (#108)', () => {
   });
 
   it.each([
-    ['CLAUDE.md', claudeMd],
+    ['AGENTS.md', agentsMd],
     ['docs/DEFINITION_OF_DONE.md', definitionOfDone],
   ])('%s says to push the failing test before the fix', (_name, text) => {
     expect(text).toMatch(/on its own|in its own commit/);
@@ -267,15 +268,15 @@ describe('bug and spike steps in /work-issue (#108)', () => {
   });
 
   it.each([
-    ['CLAUDE.md', claudeMd],
+    ['AGENTS.md', agentsMd],
     ['docs/DEFINITION_OF_DONE.md', definitionOfDone],
   ])('%s describes spikes as findings, not a merged change', (_name, text) => {
     expect(text).toContain('findings, not a merged change');
     expect(text).toContain('`agentCreatesIssues`');
   });
 
-  it('CLAUDE.md points to the bug and spike steps in /work-issue', () => {
-    expect(claudeMd).toContain('"Bugs" and "Spikes" in `.claude/commands/work-issue.md`');
+  it('AGENTS.md points to the bug and spike steps in /work-issue', () => {
+    expect(agentsMd).toContain('"Bugs" and "Spikes" in `.claude/commands/work-issue.md`');
   });
 });
 
@@ -290,17 +291,17 @@ describe('the merge options (#96)', () => {
   });
 
   it.each(hookOptions.map((option) => [option.key]))(
-    '%s has a rule in CLAUDE.md and is described under "Merge options"',
+    '%s has a rule in AGENTS.md and is described under "Merge options"',
     (key) => {
-      expect(claudeMd).toContain(`\`${key}\` is \`false\``);
-      expect(claudeMd).toContain(`\`${key}\` is \`true\``);
+      expect(agentsMd).toContain(`\`${key}\` is \`false\``);
+      expect(agentsMd).toContain(`\`${key}\` is \`true\``);
       expect(section(autodevDoc, 'Merge options')).toContain(`\`${key}\``);
     },
   );
 
-  it('CLAUDE.md no longer bans merging outright, but still bans editing the Release PR', () => {
-    expect(claudeMd).not.toContain('never merge your own PR');
-    expect(claudeMd).toContain('Never edit or close the Release PR');
+  it('AGENTS.md no longer bans merging outright, but still bans editing the Release PR', () => {
+    expect(agentsMd).not.toContain('never merge your own PR');
+    expect(agentsMd).toContain('Never edit or close the Release PR');
   });
 
   it('docs/AUTODEV.md says how the two options combine', () => {
@@ -320,13 +321,13 @@ describe('the merge options (#96)', () => {
       expect(merging).toContain(blocker);
     }
     expect(merging).toContain("If anything is blocking it, don't merge");
-    expect(claudeMd).toContain('`/work-issue` merges its own PR once nothing is blocking it');
+    expect(agentsMd).toContain('`/work-issue` merges its own PR once nothing is blocking it');
   });
 });
 
 describe('no local override file (#139)', () => {
   it('is not mentioned in the docs or the agent instructions', () => {
-    for (const text of [claudeMd, workIssue, autodevDoc, gitignore]) {
+    for (const text of [agentsMd, workIssue, autodevDoc, gitignore]) {
       expect(text).not.toContain('autodev.local.json');
     }
   });
@@ -337,9 +338,9 @@ describe('no local override file (#139)', () => {
     }
   });
 
-  it('CLAUDE.md tells agents never to change autodev.json unless an issue asks, and that there are no overrides', () => {
-    expect(claudeMd).toContain('Never create or change `autodev.json` unless an issue asks you to');
-    expect(claudeMd).toContain('There are no local overrides.');
+  it('AGENTS.md tells agents never to change autodev.json unless an issue asks, and that there are no overrides', () => {
+    expect(agentsMd).toContain('Never create or change `autodev.json` unless an issue asks you to');
+    expect(agentsMd).toContain('There are no local overrides.');
   });
 
   it('docs/AUTODEV.md says to change an option by committing, and that the template default differs from this repo', () => {
@@ -350,18 +351,18 @@ describe('no local override file (#139)', () => {
     expect(changing).toContain('must carry the defaults');
   });
 
-  it('docs/AUTODEV.md and CLAUDE.md say how the reset to the defaults works (#140)', () => {
+  it('docs/AUTODEV.md and AGENTS.md say how the reset to the defaults works (#140)', () => {
     const reset = section(autodevDoc, 'Resetting to the defaults');
     expect(reset).toContain('npm run autodev:defaults');
     expect(reset).toContain('commit the result to the Release PR branch');
     expect(reset).toContain('Autodev options at defaults');
-    expect(claudeMd).toContain('npm run autodev:defaults');
+    expect(agentsMd).toContain('npm run autodev:defaults');
   });
 });
 
 describe('merging right after a push (#115)', () => {
   it.each([
-    ['CLAUDE.md', claudeMd],
+    ['AGENTS.md', agentsMd],
     ['/work-issue', section(workIssue, '8. Open the PR')],
   ])('%s says to merge with --match-head-commit and the latest commit', (_name, text) => {
     expect(text).toContain('--match-head-commit <SHA>');
@@ -440,5 +441,21 @@ describe('Dependabot auto-merge (#98)', () => {
     );
     expect(dependabot).toContain('`update-types: [minor, patch]`');
     expect(dependabot).toContain("**It merges with the release GitHub App's token**");
+  });
+});
+
+describe('AGENTS.md and CLAUDE.md (#152)', () => {
+  it('CLAUDE.md imports AGENTS.md', () => {
+    expect(claudeMd).toMatch(/^@AGENTS\.md$/m);
+  });
+
+  it('CLAUDE.md keeps the Board link that board-status.yml reads', () => {
+    expect(claudeMd).toMatch(
+      /^- Board: https:\/\/github\.com\/(users|orgs)\/[^/]+\/projects\/\d+/m,
+    );
+  });
+
+  it('AGENTS.md says the hook only gates Claude Code', () => {
+    expect(agentsMd).toContain('not the Claude Code hook');
   });
 });

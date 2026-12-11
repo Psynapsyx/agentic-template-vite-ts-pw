@@ -5,7 +5,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 ## Code
 
 - [ ] Every acceptance criterion in the issue is met
-- [ ] Code follows the conventions in [CLAUDE.md](../CLAUDE.md)
+- [ ] Code follows the conventions in [AGENTS.md](../AGENTS.md)
 - [ ] No unrelated changes in the PR
 - [ ] No secrets, keys or personal data committed
 
@@ -20,7 +20,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 ## Review
 
 - [ ] PR template filled in, including "How it was tested" and "AI involvement"
-- [ ] Reviewed and approved by the owner (named in the Project section of [CLAUDE.md](../CLAUDE.md))
+- [ ] Reviewed and approved by the owner (named in the Project section of [AGENTS.md](../AGENTS.md))
 - [ ] Merged to `main`, and the issue closed by the merge
 
 ## Docs

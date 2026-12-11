@@ -19,7 +19,7 @@ Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-
 - [ ] `npm run autodev:defaults` has been run and its result committed, so `autodev.json` starts at the template's defaults (the template repo's own values may differ on purpose)
 - [ ] Every placeholder in the [Placeholders table](https://github.com/Psynapsyx/agentic-template-vite-ts-pw#placeholders) is filled in, and `git grep "TODO(template)"` finds nothing
 - [ ] The release files are reset: `version` in `package.json` is `0.1.0` (and `package-lock.json` matches), `CHANGELOG.md` is deleted, and `.release-please-manifest.json` is `{}`
-- [ ] `.template-version` is removed from `extra-files` in `release-please-config.json` and from the release-please files listed in `CLAUDE.md`, and still holds the template version this repo was made from
+- [ ] `.template-version` is removed from `extra-files` in `release-please-config.json` and from the release-please files listed in `AGENTS.md`, and still holds the template version this repo was made from
 - [ ] A copy of the template's board is linked to this repo, its URL is in `CLAUDE.md`, and its auto-add workflow is on (if used)
 - [ ] GitHub Pages is on, with **Source: GitHub Actions**
 - [ ] The labels are created with `scripts/setup-labels.ps1`

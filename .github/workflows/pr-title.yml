@@ -2,7 +2,7 @@ name: PR title
 
 # PRs are squash-merged with the PR title as the commit title, so the title is
 # what lands on main. This check fails unless the title is a Conventional
-# Commit using a type allowed by CLAUDE.md. The `edited` event means fixing
+# Commit using a type allowed by AGENTS.md. The `edited` event means fixing
 # the title re-runs the check without a new push.
 
 on:
