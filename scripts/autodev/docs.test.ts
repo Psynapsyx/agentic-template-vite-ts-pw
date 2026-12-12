@@ -459,3 +459,22 @@ describe('AGENTS.md and CLAUDE.md (#152)', () => {
     expect(agentsMd).toContain('not the Claude Code hook');
   });
 });
+
+// Agents load AGENTS.md and CLAUDE.md in every session and /work-issue each time
+// it runs, so their size is a cost on every task (#148). The limits sit a little
+// above the current sizes. If a change needs more room, first ask whether the
+// text belongs in a doc that agents read only when they need it (as
+// docs/PR_TITLES.md does), and say in the PR what was shortened to pay for it.
+// Raise a limit only as a deliberate, reviewed edit.
+describe('size of the files agents load (#148)', () => {
+  const ALWAYS_LOADED_LIMIT = 19_500; // characters in AGENTS.md + CLAUDE.md
+  const WORK_ISSUE_LIMIT = 23_500; // characters in .claude/commands/work-issue.md
+
+  it('AGENTS.md and CLAUDE.md together stay under the limit', () => {
+    expect(agentsMd.length + claudeMd.length).toBeLessThanOrEqual(ALWAYS_LOADED_LIMIT);
+  });
+
+  it('/work-issue stays under the limit', () => {
+    expect(workIssue.length).toBeLessThanOrEqual(WORK_ISSUE_LIMIT);
+  });
+});

@@ -26,6 +26,7 @@ A story, bug or task is **done** only when every item below is true. Agents chec
 ## Docs
 
 - [ ] README or other docs updated if behaviour, setup or commands changed
+- [ ] A change that adds to `AGENTS.md`, `CLAUDE.md` or `.claude/commands/work-issue.md` says in the PR what it removed or shortened, or why nothing could be (these files are loaded into every agent run; see their size limits in `scripts/autodev/docs.test.ts`)
 
 ## Spikes
 

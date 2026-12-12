@@ -12,7 +12,7 @@ Instructions for AI coding agents working in this repo, whatever the tool. Read 
 - Board: see the "Board:" link in `CLAUDE.md` (the one place it is kept, because a workflow reads it from there).
 - This is also a learning and portfolio project. Favour clear, idiomatic, well-tested code over clever code, and explain non-obvious decisions in PR descriptions.
 
-## Tech stack (planned — scaffolded in Sprint 1)
+## Tech stack
 
 | Layer              | Choice                   |
 | ------------------ | ------------------------ |
@@ -24,7 +24,7 @@ Instructions for AI coding agents working in this repo, whatever the tool. Read 
 | CI                 | GitHub Actions           |
 | Hosting            | GitHub Pages             |
 
-Until the scaffold exists, there is no `package.json`. Do not add frameworks (React, etc.) or extra dependencies without an issue that approves them.
+Do not add frameworks (React, etc.) or extra dependencies without an issue that approves them.
 
 ## Commands
 
@@ -36,9 +36,9 @@ npm run preview      # serve the production build
 npm run lint         # ESLint, zero warnings allowed
 npm run format       # Prettier, write changes
 npm run format:check # Prettier, check only
-npm test             # Vitest unit tests (added in #2)
-npm run test:e2e     # Playwright end-to-end tests (added in #3)
-npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc (added in #4)
+npm test             # Vitest unit tests
+npm run test:e2e     # Playwright end-to-end tests
+npm run audit        # audit-ci dependency audit, allowlist in audit-ci.jsonc
 npm run check        # every PR check in CI order, stops at the first failure: run before opening a PR
 ```
 
@@ -52,56 +52,30 @@ npm run check        # every PR check in CI order, stops at the first failure: r
    - `feat/12-search-box`, `fix/31-empty-list-crash`, `chore/4-setup-vitest`, `docs/7-readme`, `spike/9-storage-options`
 4. **Commit with Conventional Commits:** `feat: add search box (#12)`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`. Small, focused commits.
 5. **Write or update tests alongside the code** (see Testing below). Run `npm run check` before opening a PR: it runs every check CI runs. Its list must match the steps in `.github/workflows/ci.yml`, so change both together.
-6. **Open a pull request** using the PR template. Put `Closes #<issue>` in the body and fill in every section, including "AI involvement". The PR title must also be a Conventional Commit, because PRs are squash-merged and the title becomes the commit on `main`. The "PR title" CI check (`.github/workflows/pr-title.yml`) enforces this; editing the title re-runs it. Pick the title's type as [Choosing the PR title type](#choosing-the-pr-title-type) says.
+6. **Open a pull request** using the PR template. Put `Closes #<issue>` in the body and fill in every section, including "AI involvement". The PR title must also be a Conventional Commit, because PRs are squash-merged and the title becomes the commit on `main`. The "PR title" CI check (`.github/workflows/pr-title.yml`) enforces this; editing the title re-runs it. Pick its type as [Choosing the PR title type](#choosing-the-pr-title-type) says.
 7. **Never push to `main` or force-push a shared branch. Merge only as `agentMergesPrs` allows.** The hook enforces both settings (see [Merge options](docs/AUTODEV.md#merge-options)):
    - **`agentMergesPrs` is `false`:** never merge a PR. The owner reviews and merges.
    - **`agentMergesPrs` is `true`:** you may merge a PR only with `gh pr merge <number> --squash --match-head-commit <SHA>`, where `<SHA>` is the PR's latest commit (`gh pr view <number> --json headRefOid`), and only if it is not a draft, every check the branch rules require has passed on that commit, and it has `Closes #N` for an `agent-ready` issue. `--match-head-commit` makes GitHub refuse the merge if a commit is pushed after you checked. Never use `--admin` or `--auto`. `/work-issue` merges its own PR once nothing is blocking it: no `needs-human` label, no unanswered review comments or requested changes (see "Merging your own PR" in `.claude/commands/work-issue.md`). The `/ship` and `/steward` skills still never merge.
 8. **One issue per PR.** If you find other problems, note them in the PR or raise a new issue (see [Creating issues](#creating-issues)); don't fix them in passing.
-9. **Never bump versions or edit the changelog by hand.** release-please owns `version` in `package.json` and `package-lock.json`, `CHANGELOG.md`, `.release-please-manifest.json` and `.template-version`, and updates them in its Release PR (see "Releases" in the README). Your PR title decides the next version and what the changelog lists, so pick its type carefully (see [Choosing the PR title type](#choosing-the-pr-title-type)): `fix:` is a patch, `feat:` is a minor, and `!` marks a breaking change. Change `release-please-config.json` only when an issue asks for it. Never edit or close the Release PR. Merging it publishes a version, a tag and a GitHub release, so it has its own option, `agentMergesReleasePr`, which the hook also enforces:
+9. **Never bump versions or edit the changelog by hand.** release-please owns `version` in `package.json` and `package-lock.json`, `CHANGELOG.md`, `.release-please-manifest.json` and `.template-version`, and updates them in its Release PR (see "Releases" in the README). Your PR title's type decides the next version (`fix:` is a patch, `feat:` a minor, `!` a breaking change) and what the changelog lists, so pick it with [Choosing the PR title type](#choosing-the-pr-title-type). Change `release-please-config.json` only when an issue asks for it. Never edit or close the Release PR. Merging it publishes a version, a tag and a GitHub release, so it has its own option, `agentMergesReleasePr`, which the hook also enforces:
    - **`agentMergesReleasePr` is `false`:** never merge the Release PR, even if `agentMergesPrs` is `true`. The owner releases by merging it.
    - **`agentMergesReleasePr` is `true`:** if `agentMergesPrs` is `true` too, you may merge the Release PR the same way, with `--squash` and `--match-head-commit`, once it is not a draft and every required check has passed on its latest commit. It closes no issue, so it needs no `agent-ready` one. With `agentMergesPrs` `false`, you never merge it.
 
 **Bugs and spikes** have their own steps, in "Bugs" and "Spikes" in `.claude/commands/work-issue.md`. They follow from the issue's `type:bug` or `type:spike` label.
 
-- **Bug (`type:bug`):** if "Steps to reproduce" or "Expected result" is missing or still the template's example, or you can't reproduce the bug on `main`, that's a blocking question: comment, add `needs-human` and stop without changing code. Otherwise push the failing test in its own commit before the fix (see Testing below).
-- **Spike (`type:spike`):** the output is findings, not a merged change. Keep to the issue's time box, post the findings and a recommendation as an issue comment, and file or draft follow-up issues as `agentCreatesIssues` says, never with `agent-ready`. Open a `spike/` PR only for something worth keeping, such as a decision record in `docs/`. With no PR, release the lock, add `needs-human` and leave the issue open for the owner to close.
+- **Bug (`type:bug`):** if "Steps to reproduce" or "Expected result" is missing or still the template's example, or you can't reproduce the bug on `main`, that's a blocking question: comment, add `needs-human` and stop without changing code. Otherwise push the failing test in its own commit before the fix.
+- **Spike (`type:spike`):** the output is findings, not a merged change. Keep to the issue's time box, post the findings and a recommendation as an issue comment, and file or draft follow-up issues as `agentCreatesIssues` says, never with `agent-ready`. Open a `spike/` PR only for something worth keeping. With no PR, release the lock, add `needs-human` and leave the issue open for the owner to close.
 
 ### Choosing the PR title type
 
-The PR title decides what appears in the changelog. release-please builds `CHANGELOG.md` and the release notes from the titles of squash-merged PRs, and lists only `feat:`, `fix:` and `!` changes. A feature merged with a `chore:` title is left out of the changelog and doesn't bump the version.
-
-**The product is the template.** A change that gives a template user something new is a feature and uses `feat:`, even when app users never see it: tooling, CI, a workflow, a `/work-issue` step, or a doc that's part of the template's process. `chore:`, `ci:` and `docs:` are for changes that don't add anything a template user would list as a feature: housekeeping, dependency or advisory bumps, tidying, and fixes to wording.
-
-| Change                                                                  | Type        |
-| ----------------------------------------------------------------------- | ----------- |
-| Set up Vitest                                                           | `feat:`     |
-| Add the PR title CI check                                               | `feat:`     |
-| Add a step to `/work-issue`, or an autodev option                       | `feat:`     |
-| Add a doc that's part of the process, such as the Definition of Done    | `feat:`     |
-| Fix a broken workflow or a bug in the app                               | `fix:`      |
-| Allowlist an audit advisory, or bump a dependency                       | `chore:`    |
-| Change a CI job's settings without adding anything new, such as a cache | `ci:`       |
-| Fix the wording of a doc, or a typo                                     | `docs:`     |
-| Restructure code without changing what it does                          | `refactor:` |
-| Add tests for code that already works                                   | `test:`     |
-
-The issue's type label gives the usual PR title type:
-
-| Issue type   | PR title type                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `type:story` | `feat:`                                                                                                       |
-| `type:bug`   | `fix:`                                                                                                        |
-| `type:spike` | `docs:` for a decision record, or no PR                                                                       |
-| `type:task`  | `feat:` when it adds a template feature, as above; otherwise `chore:`, `ci:`, `docs:`, `refactor:` or `test:` |
-
-When an issue says which type its PR should use, follow it. Add `!` to any of these for a breaking change.
+The PR title decides the version bump and the changelog: release-please lists only `feat:`, `fix:` and `!` changes from squash-merged PR titles. **The product is the template**, so a change that gives a template user something new (tooling, CI, a workflow, a `/work-issue` step, a process doc) is `feat:` even if app users never see it. `chore:`, `ci:` and `docs:` are for housekeeping, dependency bumps and wording fixes. Mapping from issue type and a table of examples: [docs/PR_TITLES.md](docs/PR_TITLES.md). Read it before you pick a type. When an issue says which type to use, follow it.
 
 ## Autodev options
 
 [`autodev.json`](autodev.json) holds on/off switches for how much agents and automation do without the owner. `true` always means "more automatic". **Read `autodev.json` before any action an option covers**, and follow what it says over the defaults described elsewhere in this file. [docs/AUTODEV.md](docs/AUTODEV.md) lists the options, what each one covers and what enforces it.
 
 - An option that isn't in `autodev.json` uses its default. An option that isn't in [scripts/autodev/options.ts](scripts/autodev/options.ts) doesn't exist yet: follow this file.
-- This repo's `autodev.json` may differ from the defaults on purpose. The Release PR must carry the defaults (CI fails it otherwise; run `npm run autodev:defaults` and commit it to the Release PR branch), and a normal PR after the release restores this repo's values (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)). When setting up a project from the template, run `npm run autodev:defaults` first.
+- This repo's `autodev.json` may differ from the defaults on purpose. The Release PR must carry the defaults: run `npm run autodev:defaults` and commit it to the Release PR branch, and a normal PR after the release restores this repo's values (see [docs/AUTODEV.md](docs/AUTODEV.md#resetting-to-the-defaults)). When setting up a project from the template, run `npm run autodev:defaults` first.
 - Never create or change `autodev.json` unless an issue asks you to. Changing it is the owner's decision: to change an option, commit a change to `autodev.json`. There are no local overrides.
 - If the autodev hook blocks a command, its message names the option or rule that blocked it. Don't try to get around it by another route; tell the owner.
 
