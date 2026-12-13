@@ -10,6 +10,8 @@ import claudeMd from '../../CLAUDE.md?raw';
 import agentsMd from '../../AGENTS.md?raw';
 import autodevDoc from '../../docs/AUTODEV.md?raw';
 import workIssue from '../../.claude/commands/work-issue.md?raw';
+import bugSteps from '../../docs/BUG_STEPS.md?raw';
+import spikeSteps from '../../docs/SPIKE_STEPS.md?raw';
 import definitionOfDone from '../../docs/DEFINITION_OF_DONE.md?raw';
 import prTemplate from '../../.github/pull_request_template.md?raw';
 import bugTemplate from '../../.github/ISSUE_TEMPLATE/bug.yml?raw';
@@ -179,22 +181,25 @@ function section(text: string, heading: string): string {
   return text.slice(start, end === -1 ? undefined : end);
 }
 
-describe('bug and spike steps in /work-issue (#108)', () => {
-  const bugs = section(workIssue, 'Bugs');
-  const spikes = section(workIssue, 'Spikes');
+// The bug and spike steps moved out of work-issue.md into docs/ files (#155), so
+// /work-issue loads them only for those issue types.
+describe('bug and spike steps in docs/BUG_STEPS.md and docs/SPIKE_STEPS.md (#108, #155)', () => {
+  const bugs = bugSteps;
+  const spikes = spikeSteps;
 
   it.each([
-    ['Bugs', 'type:bug', bugTemplate],
-    ['Spikes', 'type:spike', spikeTemplate],
-  ])('has a "%s" section for the %s label the issue template adds', (heading, label, template) => {
-    expect(section(workIssue, heading)).toContain(`\`${label}\``);
+    ['docs/BUG_STEPS.md', bugSteps, 'type:bug', bugTemplate],
+    ['docs/SPIKE_STEPS.md', spikeSteps, 'type:spike', spikeTemplate],
+  ])('%s is for the %s label the issue template adds', (_file, steps, label, template) => {
+    expect(steps).toContain(`\`${label}\``);
     expect(template).toContain(`labels: ['${label}']`);
   });
 
   it('sends bugs and spikes to their sections before planning', () => {
     const plan = section(workIssue, '5. Plan');
-    expect(plan).toContain('"Bugs" below');
-    expect(plan).toContain('"Spikes" below');
+    expect(plan).toContain('read `docs/BUG_STEPS.md` now');
+    expect(plan).toContain('read `docs/SPIKE_STEPS.md` now');
+    expect(workIssue).toContain('in `docs/BUG_STEPS.md` and `docs/SPIKE_STEPS.md`');
   });
 
   it('checks the bug report sections the template has, and stops if one is missing', () => {
@@ -256,7 +261,7 @@ describe('bug and spike steps in /work-issue (#108)', () => {
 
   it('lists the spike with no PR among the times the agent releases the lock itself', () => {
     const release = workIssue.slice(workIssue.indexOf('**Release the lock yourself'));
-    expect(release.slice(0, release.indexOf('\n'))).toContain('"Spikes"');
+    expect(release.slice(0, release.indexOf('\n'))).toContain('`docs/SPIKE_STEPS.md`');
   });
 
   it.each([
@@ -275,8 +280,9 @@ describe('bug and spike steps in /work-issue (#108)', () => {
     expect(text).toContain('`agentCreatesIssues`');
   });
 
-  it('AGENTS.md points to the bug and spike steps in /work-issue', () => {
-    expect(agentsMd).toContain('"Bugs" and "Spikes" in `.claude/commands/work-issue.md`');
+  it('AGENTS.md points to the bug and spike steps', () => {
+    expect(agentsMd).toContain('in [docs/BUG_STEPS.md](docs/BUG_STEPS.md)');
+    expect(agentsMd).toContain('[docs/SPIKE_STEPS.md](docs/SPIKE_STEPS.md)');
   });
 });
 
@@ -468,7 +474,7 @@ describe('AGENTS.md and CLAUDE.md (#152)', () => {
 // Raise a limit only as a deliberate, reviewed edit.
 describe('size of the files agents load (#148)', () => {
   const ALWAYS_LOADED_LIMIT = 19_500; // characters in AGENTS.md + CLAUDE.md
-  const WORK_ISSUE_LIMIT = 23_500; // characters in .claude/commands/work-issue.md
+  const WORK_ISSUE_LIMIT = 19_000; // characters in .claude/commands/work-issue.md
 
   it('AGENTS.md and CLAUDE.md together stay under the limit', () => {
     expect(agentsMd.length + claudeMd.length).toBeLessThanOrEqual(ALWAYS_LOADED_LIMIT);
