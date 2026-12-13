@@ -61,7 +61,7 @@ npm run check        # every PR check in CI order, stops at the first failure: r
    - **`agentMergesReleasePr` is `false`:** never merge the Release PR, even if `agentMergesPrs` is `true`. The owner releases by merging it.
    - **`agentMergesReleasePr` is `true`:** if `agentMergesPrs` is `true` too, you may merge the Release PR the same way, with `--squash` and `--match-head-commit`, once it is not a draft and every required check has passed on its latest commit. It closes no issue, so it needs no `agent-ready` one. With `agentMergesPrs` `false`, you never merge it.
 
-**Bugs and spikes** have their own steps, in "Bugs" and "Spikes" in `.claude/commands/work-issue.md`. They follow from the issue's `type:bug` or `type:spike` label.
+**Bugs and spikes** have their own steps, in [docs/BUG_STEPS.md](docs/BUG_STEPS.md) and [docs/SPIKE_STEPS.md](docs/SPIKE_STEPS.md). They follow from the issue's `type:bug` or `type:spike` label.
 
 - **Bug (`type:bug`):** if "Steps to reproduce" or "Expected result" is missing or still the template's example, or you can't reproduce the bug on `main`, that's a blocking question: comment, add `needs-human` and stop without changing code. Otherwise push the failing test in its own commit before the fix.
 - **Spike (`type:spike`):** the output is findings, not a merged change. Keep to the issue's time box, post the findings and a recommendation as an issue comment, and file or draft follow-up issues as `agentCreatesIssues` says, never with `agent-ready`. Open a `spike/` PR only for something worth keeping. With no PR, release the lock, add `needs-human` and leave the issue open for the owner to close.
