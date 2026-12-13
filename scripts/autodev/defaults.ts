@@ -7,7 +7,7 @@
 // easy to test, and the entry point (reset-defaults.ts) does the file work.
 
 import { CONFIG_FILE, parseConfig } from './config.ts';
-import { OPTIONS, type OptionDefinition } from './options.ts';
+import { OPTIONS, type OptionDefinition, type OptionValue } from './options.ts';
 
 /** The schema line a reset file always starts with. */
 const SCHEMA_PATH = './autodev.schema.json';
@@ -16,8 +16,8 @@ const SCHEMA_PATH = './autodev.schema.json';
 export interface NonDefault {
   readonly key: string;
   /** The value in the file. */
-  readonly value: boolean;
-  readonly default: boolean;
+  readonly value: OptionValue;
+  readonly default: OptionValue;
 }
 
 /**

@@ -48,6 +48,9 @@ export function gateJobs(config: AutodevConfig, gates: readonly JobGate[]): Gate
   const log: string[] = [];
   for (const gate of gates) {
     const value = readOption(config, gate.option);
+    if (typeof value !== 'boolean') {
+      throw new AutodevConfigError(`${gate.option} is a number, so it can't gate a job.`);
+    }
     outputs.push(`${gate.option}=${value}`);
     log.push(
       value

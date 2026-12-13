@@ -14,6 +14,11 @@ const OPTIONS: readonly OptionDefinition[] = [
   { key: 'offByDefault', default: false, description: 'Off', enforcedBy: 'hook' },
 ];
 
+const WITH_NUMBER: readonly OptionDefinition[] = [
+  ...OPTIONS,
+  { key: 'level', default: 3, min: 0, max: 5, description: 'Level', enforcedBy: 'instructions' },
+];
+
 describe('defaultConfig', () => {
   it('sets every option to its default', () => {
     expect(defaultConfig(OPTIONS)).toEqual({ onByDefault: true, offByDefault: false });
@@ -62,6 +67,27 @@ describe('parseConfig', () => {
   it.each([['"true"'], ['1'], ['null'], ['[]']])('rejects the non-boolean value %s', (value) => {
     expect(() => parseConfig(`{ "onByDefault": ${value} }`, OPTIONS)).toThrow(
       `autodev.json: "onByDefault" must be true or false, not ${value}.`,
+    );
+  });
+
+  it('defaults a numeric option and accepts any whole number in its range', () => {
+    expect(parseConfig(null, WITH_NUMBER).level).toBe(3);
+    expect(parseConfig('{ "level": 0 }', WITH_NUMBER).level).toBe(0);
+    expect(parseConfig('{ "level": 5 }', WITH_NUMBER).level).toBe(5);
+  });
+
+  it.each([['6'], ['-1'], ['2.5'], ['true'], ['"3"'], ['null']])(
+    'rejects %s for a numeric option',
+    (value) => {
+      expect(() => parseConfig(`{ "level": ${value} }`, WITH_NUMBER)).toThrow(
+        `autodev.json: "level" must be a whole number from 0 to 5, not ${value}.`,
+      );
+    },
+  );
+
+  it('rejects a number for an on/off option', () => {
+    expect(() => parseConfig('{ "onByDefault": 1 }', WITH_NUMBER)).toThrow(
+      'must be true or false, not 1.',
     );
   });
 

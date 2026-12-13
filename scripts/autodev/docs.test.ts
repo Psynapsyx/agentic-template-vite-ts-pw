@@ -43,13 +43,14 @@ describe('autodev options', () => {
 // (see "Changing an option" in docs/AUTODEV.md). Projects made from it keep
 // this test as it is and change only the values here.
 // The Release PR resets the file to the defaults (#140), which also passes.
-const COMMITTED_SETTINGS: Readonly<Record<string, boolean>> = {
+const COMMITTED_SETTINGS: Readonly<Record<string, boolean | number>> = {
   agentTicksCheckboxes: true,
   agentMovesBoardStatus: true,
   skipPlanApproval: true,
   agentCreatesIssues: true,
   agentFixesOwnPrs: true,
   parallelAgents: false,
+  issueChangeFreedom: 3,
   agentMergesPrs: true,
   agentMergesReleasePr: false,
   reopenUntickedIssues: true,
@@ -71,9 +72,10 @@ describe('the committed settings in autodev.json (#113)', () => {
     expect(Object.keys(settings).sort()).toEqual(optionKeys);
   });
 
-  it('sets every option to true or false', () => {
-    for (const [key, value] of Object.entries(settings)) {
-      expect(typeof value, `${key} is ${JSON.stringify(value)}`).toBe('boolean');
+  it('sets every option to a value of its own kind', () => {
+    for (const option of OPTIONS) {
+      const value = settings[option.key];
+      expect(typeof value, `${option.key} is ${JSON.stringify(value)}`).toBe(typeof option.default);
     }
   });
 

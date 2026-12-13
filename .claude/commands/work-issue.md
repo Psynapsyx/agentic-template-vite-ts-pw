@@ -71,11 +71,15 @@ Before implementing, sort any questions the issue leaves open. Most issues have 
 - **Blocking:** the answer changes the design, an acceptance criterion or the user-facing behaviour. For example, an issue asks to "save the generated names" without saying whether they should survive a page reload: one answer is an in-memory list, the other is storage, a different design with different tests. Post your questions as an issue comment, add the `needs-human` label, release the lock and stop without opening a PR.
 - **Non-blocking:** the answer only affects details such as naming, wording or one edge case. For example, the issue doesn't say what a button should be called, or what to show for an empty list. Implement with your best assumption, open the PR **as a draft** (`gh pr create --draft`), list each question and the assumption you made in the PR's "Open questions" section, and add the `needs-human` label to the PR.
 
+A change to the issue's scope or direction is not a question: handle it by `issueChangeFreedom`, as "Changing an issue's scope" in AGENTS.md says.
+
 This applies whatever `skipPlanApproval` says. When `skipPlanApproval` is `false`, put the questions in the plan you propose as well.
 
 **Marking a draft PR ready:** only once every open question has an answer from the owner and the code follows the answers. Record each answer under its question in "Open questions", remove `needs-human` from the PR, then mark it ready with `gh pr ready`. GitHub won't merge a draft until then, including through `agentMergesPrs`.
 
 ## 7. Implement
+
+If the work shows the scope needs a change, handle it by `issueChangeFreedom` (step 6) before building on it.
 
 Branch, implement with tests, and run `npm run check` (every check CI runs), as AGENTS.md describes. For a bug, commit and push the failing test before the fix (see `docs/BUG_STEPS.md`).
 

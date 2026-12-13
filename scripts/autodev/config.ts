@@ -4,13 +4,13 @@
 // This module must stay free of Node APIs and dependencies: it's pure, so it's
 // easy to test, and the entry points do the file reading.
 
-import { OPTIONS, type OptionDefinition } from './options.ts';
+import { OPTIONS, type OptionDefinition, type OptionValue } from './options.ts';
 
 /** The file's name, at the repo root. */
 export const CONFIG_FILE = 'autodev.json';
 
 /** Every option's value, by key, with defaults filled in. */
-export type AutodevConfig = Readonly<Record<string, boolean>>;
+export type AutodevConfig = Readonly<Record<string, OptionValue>>;
 
 /** autodev.json is invalid, or an option was asked for that doesn't exist. */
 export class AutodevConfigError extends Error {
@@ -33,13 +33,14 @@ export function defaultConfig(options: readonly OptionDefinition[] = OPTIONS): A
  * `null` means the file doesn't exist, which means "all defaults".
  *
  * Throws AutodevConfigError if the text isn't a JSON object, has a key that
- * isn't an option, or has a value that isn't `true` or `false`.
+ * isn't an option, or has a value of the wrong kind: not `true` or `false` for an on/off option, or
+ * not a whole number in range for a numeric one.
  */
 export function parseConfig(
   text: string | null,
   options: readonly OptionDefinition[] = OPTIONS,
 ): AutodevConfig {
-  const config: Record<string, boolean> = defaultConfig(options);
+  const config: Record<string, OptionValue> = defaultConfig(options);
   if (text === null) return config;
 
   let data: unknown;
@@ -54,20 +55,22 @@ export function parseConfig(
     throw new AutodevConfigError(`${CONFIG_FILE} must hold a JSON object.`);
   }
 
-  const known = new Set(options.map((option) => option.key));
+  const known = new Map(options.map((option) => [option.key, option]));
   for (const [key, value] of Object.entries(data)) {
     if (NON_OPTION_KEYS.has(key)) continue;
-    if (!known.has(key)) {
+    const option = known.get(key);
+    if (option === undefined) {
       throw new AutodevConfigError(
         `${CONFIG_FILE} has an unknown option "${key}". ${knownKeysHint(options)}`,
       );
     }
-    if (typeof value !== 'boolean') {
+    const problem = valueProblem(option, value);
+    if (problem !== null) {
       throw new AutodevConfigError(
-        `${CONFIG_FILE}: "${key}" must be true or false, not ${JSON.stringify(value)}.`,
+        `${CONFIG_FILE}: "${key}" must be ${problem}, not ${JSON.stringify(value)}.`,
       );
     }
-    config[key] = value;
+    config[key] = value as OptionValue;
   }
   return config;
 }
@@ -76,12 +79,22 @@ export function parseConfig(
  * Returns one option's value. Throws AutodevConfigError if there's no such
  * option, so a typo in a workflow fails loudly instead of reading `false`.
  */
-export function readOption(config: AutodevConfig, key: string): boolean {
+export function readOption(config: AutodevConfig, key: string): OptionValue {
   const value = config[key];
   if (value === undefined) {
     throw new AutodevConfigError(`There is no autodev option "${key}".`);
   }
   return value;
+}
+
+/** What the value should have been, or null if it is valid for the option. */
+function valueProblem(option: OptionDefinition, value: unknown): string | null {
+  if (typeof option.default === 'boolean') {
+    return typeof value === 'boolean' ? null : 'true or false';
+  }
+  const { min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER } = option;
+  const ok = typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+  return ok ? null : `a whole number from ${min} to ${max}`;
 }
 
 function knownKeysHint(options: readonly OptionDefinition[]): string {

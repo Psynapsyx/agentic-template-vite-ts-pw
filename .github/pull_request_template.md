@@ -40,6 +40,13 @@ Closes #
   Remove this section if there are none.
 -->
 
+## Scope changes
+
+<!--
+  Changes made to the issue's scope or direction while working it, each with why, as allowed by issueChangeFreedom in autodev.json (see "Changing an issue's scope" in AGENTS.md). Link the issue comment that records it.
+  Remove this section if there are none.
+-->
+
 ## Screenshots
 
 <!-- For UI changes: before / after. Delete if not applicable. -->

@@ -6,6 +6,7 @@
   "agentCreatesIssues": true,
   "agentFixesOwnPrs": true,
   "parallelAgents": false,
+  "issueChangeFreedom": 3,
   "agentMergesPrs": true,
   "agentMergesReleasePr": false,
   "reopenUntickedIssues": true,

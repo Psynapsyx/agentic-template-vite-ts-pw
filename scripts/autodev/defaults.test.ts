@@ -8,7 +8,7 @@ const TABLE: readonly OptionDefinition[] = [
   { key: 'offByDefault', default: false, description: 'Off', enforcedBy: 'hook' },
 ];
 
-const file = (values: Record<string, boolean>): string =>
+const file = (values: Record<string, boolean | number>): string =>
   `${JSON.stringify({ $schema: './autodev.schema.json', ...values }, null, 2)}\n`;
 
 describe('findNonDefaults', () => {
@@ -96,5 +96,33 @@ describe('formatNonDefaults', () => {
     const message = formatNonDefaults([{ key: 'agentMergesPrs', value: true, default: false }]);
     expect(message).toContain('agentMergesPrs is true, the default is false');
     expect(message).toContain('npm run autodev:defaults');
+  });
+});
+
+describe('a numeric option', () => {
+  const NUMERIC: readonly OptionDefinition[] = [
+    ...TABLE,
+    { key: 'level', default: 3, min: 0, max: 5, description: 'Level', enforcedBy: 'instructions' },
+  ];
+  const base = { onByDefault: true, offByDefault: false };
+
+  it('is found when it differs from its default', () => {
+    expect(findNonDefaults(file({ ...base, level: 5 }), NUMERIC)).toEqual([
+      { key: 'level', value: 5, default: 3 },
+    ]);
+    expect(findNonDefaults(file({ ...base, level: 3 }), NUMERIC)).toEqual([]);
+  });
+
+  it('is reset to its default, and reported', () => {
+    const result = resetToDefaults(file({ ...base, level: 0 }), NUMERIC);
+    expect(JSON.parse(result.text).level).toBe(3);
+    expect(result.changes).toEqual(['level: 0 -> 3']);
+    expect(result.changed).toBe(true);
+  });
+
+  it('is described in the check message', () => {
+    expect(formatNonDefaults([{ key: 'level', value: 5, default: 3 }])).toContain(
+      'level is 5, the default is 3',
+    );
   });
 });

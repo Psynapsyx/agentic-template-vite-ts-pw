@@ -23,6 +23,8 @@ Every option is named so that **`true` means "more automatic"**: `agentMergesPrs
 
 Things that already happen on their own default to `true`, so adding the option changes nothing until you turn it off. New loosenings of the guardrails default to `false`, so they don't happen until you turn them on.
 
+A **numeric option** (a whole number in a range, such as `issueChangeFreedom`) follows the same rule: a higher number is always looser. Its row in `options.ts` has `min` and `max`, and the schema says `"type": "integer"` with the same range.
+
 ## The options
 
 The options are added by follow-up issues, one group at a time. **An option exists only once it's in [scripts/autodev/options.ts](../scripts/autodev/options.ts).** Until then, the rule in [AGENTS.md](../AGENTS.md) applies, and `autodev.json` rejects the key. The [agent behaviour options](#agent-behaviour-options), the [merge options](#merge-options) and the [workflow options](#workflow-options) all exist.
@@ -41,12 +43,13 @@ The options are added by follow-up issues, one group at a time. **An option exis
 | Agent creates issues                                     | `agentCreatesIssues`           | `true`  | instructions | agent behaviour in /work-issue |
 | Agent fixes its own PR's CI failures and review comments | `agentFixesOwnPrs`             | `true`  | instructions | agent behaviour in /work-issue |
 | More than one agent works at a time                      | `parallelAgents`               | `false` | instructions | agent behaviour in /work-issue |
+| How much an agent may change an issue's scope            | `issueChangeFreedom`           | `3`     | instructions | #160                           |
 
 The [trust gate](#the-trust-gate) isn't in this table on purpose: it's always on, not an option.
 
 ## Agent behaviour options
 
-These six options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [AGENTS.md](../AGENTS.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
+These options change how agents work an issue. **They're enforced by instructions only:** [.claude/commands/work-issue.md](../.claude/commands/work-issue.md), [AGENTS.md](../AGENTS.md) and the [PR template](../.github/pull_request_template.md) tell agents what to do when each option is on and when it's off. No hook or workflow checks them, so they rely on the agent following its instructions (see [What enforces an option](#what-enforces-an-option)).
 
 Only `agent-ready` issues can be worked at all, so skipping plan approval or letting agents file issues never reaches work the owner hasn't approved.
 
@@ -63,6 +66,23 @@ The details are in [/work-issue](../.claude/commands/work-issue.md) and in "Crea
 - **Fixing a PR:** an agent never force-pushes, never changes a PR's scope to make a check pass, and never weakens or skips a test or check. It stops and asks after 3 failed attempts at the same check.
 - **Creating issues:** an agent never adds `agent-ready` to an issue it files, so the owner still decides whether it gets worked.
 - **Ticking checkboxes:** an agent never removes a checkbox, turns it into a plain bullet or moves it to a comment to make a checklist pass, even when `agentTicksCheckboxes` is `true`. On an issue the issue-checklist workflow reopened, `/work-issue` works only the unticked items, and hands items only the owner can do back to the owner.
+
+### `issueChangeFreedom`: changing an issue's scope
+
+A number from 0 to 5, and the only numeric option so far. It sets how much an agent may change an issue's scope or direction, before or after starting, without filing a follow-up issue. Each level includes the ones below it. The default, 3, is looser than the old rule (a follow-up issue for any change), which is level 0.
+
+| Level | Name    | Without a follow-up issue, an agent may                                                  | Follow-up issue still needed for                            |
+| ----- | ------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 0     | Frozen  | Nothing                                                                                  | Any change to scope or direction                            |
+| 1     | Clarify | Reword unclear text, fix typos, add notes                                                | Anything that changes what is delivered                     |
+| 2     | Adjust  | Small tweaks to how a criterion is met                                                   | New or dropped criteria, direction changes                  |
+| 3     | Reshape | Add, drop or change a few closely related criteria, and make small direction changes     | A separate feature, a different area, about double the work |
+| 4     | Broaden | Also take on adjacent work that is naturally part of the same change                     | Clearly separate work                                       |
+| 5     | Free    | Redefine scope as needed if the PR stays reviewable and the issue's goal is still served | Work that can't ship in this PR                             |
+
+Instructions only, like the other agent behaviour options. At every level a change is recorded: a comment on the issue (level 2 and up), an edited issue body (level 3 and up), and a "Scope changes" section in the PR. The owner's words in the issue win, unexpected user-facing changes are still blocking questions, and a PR still closes one issue. The full rules are in "Changing an issue's scope" in [AGENTS.md](../AGENTS.md).
+
+The reset to defaults (`npm run autodev:defaults`, and the Release PR check) treats it like any option: a value other than 3 is reported and reset.
 
 ### Open questions under `skipPlanApproval`
 
@@ -181,7 +201,7 @@ With `autoMergeDependabot` on, [dependabot-auto-merge.yml](../.github/workflows/
 
 ## Changing an option
 
-Edit `autodev.json` at the repo root and set the key to `true` or `false`:
+Edit `autodev.json` at the repo root and set the key to `true` or `false` (or a number, for a numeric option):
 
 ```json
 {
@@ -191,9 +211,9 @@ Edit `autodev.json` at the repo root and set the key to `true` or `false`:
 ```
 
 - The file lists every option that exists, so you can see them all in one place. In the template each one is set to its default; a project made from it changes the ones it wants. A key you leave out uses its default, but the committed file must list them all (see the next point).
-- **Update the test's table in the same PR.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) pins the value of every option in `autodev.json`, and the test fails when the two differ, naming the option. So changing a committed setting takes two edits: `autodev.json` and the table. That's on purpose: these are guardrails, so changing one should be deliberate and easy to see in review. The test also fails if the file is missing an option, has a key that isn't one, or has a value that isn't `true` or `false`.
+- **Update the test's table in the same PR.** `COMMITTED_SETTINGS` in [scripts/autodev/docs.test.ts](../scripts/autodev/docs.test.ts) pins the value of every option in `autodev.json`, and the test fails when the two differ, naming the option. So changing a committed setting takes two edits: `autodev.json` and the table. That's on purpose: these are guardrails, so changing one should be deliberate and easy to see in review. The test also fails if the file is missing an option, has a key that isn't one, or has a value of the wrong kind or out of range.
 - The `$schema` line gives editors autocomplete and validation from [autodev.schema.json](../autodev.schema.json).
-- An unknown key or a value that isn't `true` or `false` is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
+- An unknown key, or a value of the wrong kind or out of range, is an error. The hook then warns and uses the defaults, and a workflow that reads an option fails, so a typo can't quietly change anything.
 - Change it through a PR like any other file. Workflows read the options from the default branch, or from the commit being deployed, so a change takes effect once it's merged, not while it's in the PR.
 - Changing `autodev.json` is the owner's decision. Agents never change it unless an issue asks them to.
 - **There are no local overrides.** A gitignored override file used to exist. It changed rules without any visible change, and cloud agent sessions couldn't see it, so it was removed. To change an option, commit a change to `autodev.json`, so the change is visible and reviewed.
@@ -317,7 +337,7 @@ The gate stops honest mistakes and casual prompt injection. It isn't airtight, b
 Each follow-up issue that adds an option:
 
 1. Adds a row to `OPTIONS` in [scripts/autodev/options.ts](../scripts/autodev/options.ts): key, default, description and what enforces it.
-2. Adds the matching property to [autodev.schema.json](../autodev.schema.json): `"type": "boolean"`, the same `default` and the same `description`. A unit test fails if the two disagree.
+2. Adds the matching property to [autodev.schema.json](../autodev.schema.json): `"type": "boolean"` (or `"integer"` with `minimum` and `maximum`, for a numeric option), the same `default` and the same `description`. A unit test fails if the two disagree.
 3. Makes the option take effect:
    - **hook:** adds a rule with `option: '<key>'` to `RULES` in [scripts/autodev/rules.ts](../scripts/autodev/rules.ts), with unit tests for the commands it blocks and similar ones it allows.
    - **workflow:** gates the job on the option, as in [Reading an option in a workflow](#reading-an-option-in-a-workflow), and adds the wiring to [scripts/autodev/workflows.test.ts](../scripts/autodev/workflows.test.ts).

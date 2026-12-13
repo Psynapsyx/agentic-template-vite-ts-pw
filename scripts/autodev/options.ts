@@ -7,7 +7,8 @@
 //
 // Naming rule: `true` always means "more automatic". Things that already
 // happen on their own default to `true`; new loosenings of the guardrails
-// default to `false`.
+// default to `false`. A numeric option follows the same rule: a higher number
+// is always the more automatic, looser setting.
 //
 // This module must stay free of Node APIs and dependencies: the hook and the
 // workflows import it directly with Node's built-in TypeScript type stripping.
@@ -15,13 +16,20 @@
 /** What makes an option take effect. */
 export type EnforcedBy = 'hook' | 'workflow' | 'instructions';
 
+/** What an option can be set to: on/off, or a whole number in a range. */
+export type OptionValue = boolean | number;
+
 /** One option: a key in autodev.json. */
 export interface OptionDefinition {
   /** The key in autodev.json. */
   readonly key: string;
-  /** The value used when autodev.json doesn't set the key. */
-  readonly default: boolean;
-  /** What `true` lets happen without the owner. Also used by the schema. */
+  /** The value used when autodev.json doesn't set the key. A number makes it a numeric option. */
+  readonly default: OptionValue;
+  /** Numeric options only: the lowest allowed value. */
+  readonly min?: number;
+  /** Numeric options only: the highest allowed value. */
+  readonly max?: number;
+  /** What the option lets happen without the owner. Also used by the schema. */
   readonly description: string;
   /** What makes the option take effect. */
   readonly enforcedBy: EnforcedBy;
@@ -75,6 +83,16 @@ export const OPTIONS: readonly OptionDefinition[] = [
     default: false,
     description:
       'More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed.',
+    enforcedBy: 'instructions',
+  },
+  // The first numeric option (#160). Instructions only, like the options above.
+  {
+    key: 'issueChangeFreedom',
+    default: 3,
+    min: 0,
+    max: 5,
+    description:
+      "How much an agent may change an issue's scope or direction, before or after starting, without filing a follow-up issue. 0 allows nothing, 1 rewording only, 2 small tweaks to how a criterion is met, 3 a few closely related criteria and small direction changes, 4 also adjacent work in the same change, 5 anything the PR can still carry. Every change is recorded on the issue and in the PR.",
     enforcedBy: 'instructions',
   },
   // Merge options (#96). The hook enforces them: see merge.ts.
