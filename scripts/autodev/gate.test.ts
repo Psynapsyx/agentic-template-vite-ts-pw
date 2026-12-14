@@ -72,3 +72,11 @@ describe('gateJobs', () => {
     expect(line).toContain('skipping 100%25%0Aof it.');
   });
 });
+
+describe('gating on a numeric option', () => {
+  it("refuses, because a number can't switch a job on or off", () => {
+    expect(() =>
+      gateJobs(parseConfig('{}'), [{ option: 'issueChangeFreedom', gates: 'a job' }]),
+    ).toThrow(AutodevConfigError);
+  });
+});

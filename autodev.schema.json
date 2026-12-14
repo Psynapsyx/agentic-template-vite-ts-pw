@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "autodev.schema.json",
   "title": "Autodev options",
-  "description": "On/off switches for how much agents and automation do without the owner. true always means \"more automatic\". See docs/AUTODEV.md. Each property must match its row in scripts/autodev/options.ts.",
+  "description": "Switches for how much agents and automation do without the owner. true always means \"more automatic\", and a higher number is always looser. See docs/AUTODEV.md. Each property must match its row in scripts/autodev/options.ts.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -37,6 +37,13 @@
       "type": "boolean",
       "default": false,
       "description": "More than one agent may work on different issues at once, each in its own git worktree. When false, /work-issue refuses to start while another issue has the agent-working label, which stays on an issue until its PR is merged or closed."
+    },
+    "issueChangeFreedom": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "default": 3,
+      "description": "How much an agent may change an issue's scope or direction, before or after starting, without filing a follow-up issue. 0 allows nothing, 1 rewording only, 2 small tweaks to how a criterion is met, 3 a few closely related criteria and small direction changes, 4 also adjacent work in the same change, 5 anything the PR can still carry. Every change is recorded on the issue and in the PR."
     },
     "agentMergesPrs": {
       "type": "boolean",

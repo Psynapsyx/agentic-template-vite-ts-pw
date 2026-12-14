@@ -87,6 +87,10 @@ The PR title decides the version bump and the changelog: release-please lists on
 - **Every issue needs at least one checkbox**, usually under `Done when` or `Acceptance criteria`. If it has none, the workflow posts a nudge comment, which it deletes once a checkbox is added.
 - **Issues an agent opens get the `agent-created` label** ("Opened by an agent"). It only shows where an issue came from; nothing relies on it. An agent never adds `agent-ready`.
 
+### Changing an issue's scope
+
+`issueChangeFreedom` (0 to 5) sets how much scope or direction change you may make without a follow-up issue: [levels and rules](docs/AUTODEV.md#issuechangefreedom-changing-an-issues-scope). Record each change on the issue and in the PR's "Scope changes".
+
 ### Creating issues
 
 Depends on `agentCreatesIssues` in `autodev.json`.

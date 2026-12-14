@@ -9,6 +9,8 @@ import { OPTIONS, type OptionDefinition } from './options.ts';
 interface SchemaProperty {
   type?: unknown;
   default?: unknown;
+  minimum?: unknown;
+  maximum?: unknown;
   description?: unknown;
 }
 
@@ -34,7 +36,14 @@ function schemaMismatches(schema: ConfigSchema, options: readonly OptionDefiniti
       problems.push(`${option.key}: missing from the schema`);
       continue;
     }
-    if (property.type !== 'boolean') problems.push(`${option.key}: type must be "boolean"`);
+    const type = typeof option.default === 'boolean' ? 'boolean' : 'integer';
+    if (property.type !== type) problems.push(`${option.key}: type must be "${type}"`);
+    if (type === 'integer') {
+      if (property.minimum !== option.min)
+        problems.push(`${option.key}: minimum must be ${option.min}`);
+      if (property.maximum !== option.max)
+        problems.push(`${option.key}: maximum must be ${option.max}`);
+    }
     if (property.default !== option.default) {
       problems.push(`${option.key}: default must be ${option.default}`);
     }
@@ -73,6 +82,29 @@ describe('schemaMismatches', () => {
       'a: type must be "boolean"',
       'a: default must be true',
       'a: description must match options.ts',
+    ]);
+  });
+
+  it('checks the type and range of a numeric option', () => {
+    const numeric: readonly OptionDefinition[] = [
+      { key: 'n', default: 3, min: 0, max: 5, description: 'N', enforcedBy: 'instructions' },
+    ];
+    const good = {
+      properties: {
+        ...base,
+        n: { type: 'integer', minimum: 0, maximum: 5, default: 3, description: 'N' },
+      },
+      additionalProperties: false,
+    };
+    expect(schemaMismatches(good, numeric)).toEqual([]);
+    const wrong = {
+      properties: { ...base, n: { type: 'boolean', maximum: 9, default: 3, description: 'N' } },
+      additionalProperties: false,
+    };
+    expect(schemaMismatches(wrong, numeric)).toEqual([
+      'n: type must be "integer"',
+      'n: minimum must be 0',
+      'n: maximum must be 5',
     ]);
   });
 
