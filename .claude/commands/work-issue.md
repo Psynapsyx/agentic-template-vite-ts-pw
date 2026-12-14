@@ -79,8 +79,6 @@ This applies whatever `skipPlanApproval` says. When `skipPlanApproval` is `false
 
 ## 7. Implement
 
-If the work shows the scope needs a change, handle it by `issueChangeFreedom` (step 6) before building on it.
-
 Branch, implement with tests, and run `npm run check` (every check CI runs), as AGENTS.md describes. For a bug, commit and push the failing test before the fix (see `docs/BUG_STEPS.md`).
 
 Then deal with the issue's checkboxes as "Ticking checkboxes" in AGENTS.md says for `agentTicksCheckboxes`, and list them in the PR's "Issue checkboxes" section.

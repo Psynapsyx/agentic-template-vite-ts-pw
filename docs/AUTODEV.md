@@ -80,7 +80,7 @@ A number from 0 to 5, and the only numeric option so far. It sets how much an ag
 | 4     | Broaden | Also take on adjacent work that is naturally part of the same change                     | Clearly separate work                                       |
 | 5     | Free    | Redefine scope as needed if the PR stays reviewable and the issue's goal is still served | Work that can't ship in this PR                             |
 
-Instructions only, like the other agent behaviour options. At every level a change is recorded: a comment on the issue (level 2 and up), an edited issue body (level 3 and up), and a "Scope changes" section in the PR. The owner's words in the issue win, unexpected user-facing changes are still blocking questions, and a PR still closes one issue. The full rules are in "Changing an issue's scope" in [AGENTS.md](../AGENTS.md).
+Instructions only, like the other agent behaviour options. At every level a change is recorded: a comment on the issue (level 2 and up), an edited issue body (level 3 and up), and a "Scope changes" section in the PR. The owner's words in the issue win, unexpected user-facing changes are still blocking questions, and a PR still closes one issue. Never remove a checkbox to pass the checklist.
 
 The reset to defaults (`npm run autodev:defaults`, and the Release PR check) treats it like any option: a value other than 3 is reported and reset.
 
