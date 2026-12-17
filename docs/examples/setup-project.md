@@ -21,6 +21,7 @@ Set up this repo, made from [the template](https://github.com/Psynapsyx/agentic-
 - [ ] The release files are reset: `version` in `package.json` is `0.1.0` (and `package-lock.json` matches), `CHANGELOG.md` is deleted, and `.release-please-manifest.json` is `{}`
 - [ ] `.template-version` is removed from `extra-files` in `release-please-config.json` and from the release-please files listed in `AGENTS.md`, and still holds the template version this repo was made from
 - [ ] A copy of the template's board is linked to this repo, its URL is in `CLAUDE.md`, and its auto-add workflow is on (if used)
+- [ ] The board copy has a Start date field and no items, and the `BOARD_TOKEN` secret is set (see `docs/REPO_SETTINGS.md#board-token`)
 - [ ] GitHub Pages is on, with **Source: GitHub Actions**
 - [ ] The labels are created with `scripts/setup-labels.ps1`
 - [ ] The `Protect main` ruleset is imported from `docs/rulesets/protect-main.json`

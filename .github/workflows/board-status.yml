@@ -3,7 +3,8 @@ name: Board status
 # Moves issues on the project board, so no agent needs `gh project`: its
 # GraphQL calls are blocked in cloud agent sessions.
 #
-# - An issue gets the agent-working label: "In progress".
+# - An issue gets the agent-working label: "In progress", and today's Start date
+#   if it has none (start-date.yml does the same for a first push to its branch).
 # - A PR that closes an issue is opened, reopened or marked ready: "In review".
 #   The issues are found as agent-lock.yml finds them: the ones the PR's body
 #   closes, the one in its branch name and the one at the end of its title.
@@ -98,6 +99,9 @@ jobs:
             const { IN_PROGRESS, IN_REVIEW, moveToStatus, parseBoard } = await import(
               `${process.env.GITHUB_WORKSPACE}/scripts/board/boardStatus.ts`
             );
+            const { setStartDateIfEmpty, toBoardDate } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/startDate.ts`
+            );
             const { findLinkedIssues } = await import(
               `${process.env.GITHUB_WORKSPACE}/scripts/agent-lock/releaseLocks.ts`
             );
@@ -127,6 +131,12 @@ jobs:
                   if (data.pull_request) continue; // a PR number in the title or branch, not an issue
                   await moveToStatus((query, variables) => github.graphql(query, variables), board, data.node_id, status);
                   core.notice(`#${issue_number}: moved to "${status}".`);
+                  if (status === IN_PROGRESS) {
+                    // Work has started: set Start date if it's empty, never overwrite it.
+                    const gql = (query, variables) => github.graphql(query, variables);
+                    const set = await setStartDateIfEmpty(gql, board, data.node_id, toBoardDate(new Date()));
+                    core.notice(`#${issue_number}: ${set ? 'Start date set.' : 'Start date already set.'}`);
+                  }
                 } catch (error) {
                   core.setFailed(`#${issue_number}: ${error.message}`);
                 }

@@ -144,6 +144,8 @@ Work through these steps in order. The same list is in [docs/examples/setup-proj
    - Link the copy to the new repo: in the repo's **Projects** tab, click **Link a project** and pick the copy.
    - If you want new issues added to the board automatically, turn the **Auto-add to project** workflow back on (**... > Workflows**) with a filter like `is:issue,pr is:open` for the new repo.
    - Put the board's URL in the Project section of `CLAUDE.md` (a placeholder in step 3).
+   - Check the copy has a **Start date** date field and a **Status** field with "In progress" and "In review", and no items (so no dates carry over). Then create the `BOARD_TOKEN` secret, as in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#board-token), so the board workflows can edit it. [docs/PROJECT_BOARD.md](docs/PROJECT_BOARD.md) describes every field.
+   - Optionally, run **Actions > Backfill start dates** (dry run first) once the repo has closed issues.
 8. **Turn on GitHub Pages.** **Settings > Pages > Source: GitHub Actions.**
 9. **Create the labels.** Run `scripts/setup-labels.ps1` (see the comments at the top of the script).
 10. **Protect `main`.** Import the `Protect main` ruleset from [docs/rulesets/protect-main.json](docs/rulesets/protect-main.json), as described in [docs/REPO_SETTINGS.md](docs/REPO_SETTINGS.md#ruleset-protect-main).

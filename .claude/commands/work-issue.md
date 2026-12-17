@@ -33,7 +33,7 @@ If `parallelAgents` is `true`, other agents may be working in this repo at the s
 
 ## 3. Board status: "In progress"
 
-The board-status workflow (`.github/workflows/board-status.yml`) moves the issue to "In progress" by itself when you add the `agent-working` label in step 2, if `agentMovesBoardStatus` is `true`. If you can run `gh project` (see "Board status" below), you may move it too; doing both is harmless. If that call is blocked ("GitHub GraphQL is not available"), skip it: the workflow does the move. If the option is `false`, don't touch the board; tell the owner they may want to move the issue to "In progress".
+The board-status workflow (`.github/workflows/board-status.yml`) moves the issue to "In progress" by itself when you add the `agent-working` label in step 2, if `agentMovesBoardStatus` is `true`. It sets the Start date too, if empty. If you can run `gh project` (see "Board status" below), you may move it too; doing both is harmless. If that call is blocked ("GitHub GraphQL is not available"), skip it: the workflow does the move. If the option is `false`, don't touch the board; tell the owner they may want to move the issue to "In progress".
 
 ## 4. Check for earlier work
 
