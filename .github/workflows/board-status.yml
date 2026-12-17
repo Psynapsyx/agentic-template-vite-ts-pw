@@ -99,9 +99,6 @@ jobs:
             const { IN_PROGRESS, IN_REVIEW, moveToStatus, parseBoard } = await import(
               `${process.env.GITHUB_WORKSPACE}/scripts/board/boardStatus.ts`
             );
-            const { setStartDateIfEmpty, toBoardDate } = await import(
-              `${process.env.GITHUB_WORKSPACE}/scripts/board/startDate.ts`
-            );
             const { findLinkedIssues } = await import(
               `${process.env.GITHUB_WORKSPACE}/scripts/agent-lock/releaseLocks.ts`
             );
@@ -133,6 +130,11 @@ jobs:
                   core.notice(`#${issue_number}: moved to "${status}".`);
                   if (status === IN_PROGRESS) {
                     // Work has started: set Start date if it's empty, never overwrite it.
+                    // Imported here, not at the top: a PR's run reads the scripts from the
+                    // default branch, which may not have this file yet.
+                    const { setStartDateIfEmpty, toBoardDate } = await import(
+                      `${process.env.GITHUB_WORKSPACE}/scripts/board/startDate.ts`
+                    );
                     const gql = (query, variables) => github.graphql(query, variables);
                     const set = await setStartDateIfEmpty(gql, board, data.node_id, toBoardDate(new Date()));
                     core.notice(`#${issue_number}: ${set ? 'Start date set.' : 'Start date already set.'}`);
