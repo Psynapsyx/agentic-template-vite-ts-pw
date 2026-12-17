@@ -8,7 +8,7 @@ Instructions for Claude Code. The shared rules for every AI tool are in [AGENTS.
 
 <!-- TODO(template): put your project's board link here. -->
 
-- Board: https://github.com/users/Psynapsyx/projects/1 (`/work-issue` reads the board's owner and number from this link)
+- Board: https://github.com/users/Psynapsyx/projects/1 (`/work-issue` reads the board's owner and number from this link). Board fields: [docs/PROJECT_BOARD.md](docs/PROJECT_BOARD.md)
 
 ## Claude Code specifics
 

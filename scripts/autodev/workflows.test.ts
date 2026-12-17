@@ -10,6 +10,8 @@ import issueChecklist from '../../.github/workflows/issue-checklist.yml?raw';
 import deploy from '../../.github/workflows/deploy.yml?raw';
 import dependabotAutoMerge from '../../.github/workflows/dependabot-auto-merge.yml?raw';
 import boardStatus from '../../.github/workflows/board-status.yml?raw';
+import startDate from '../../.github/workflows/start-date.yml?raw';
+import backfillStartDates from '../../.github/workflows/backfill-start-dates.yml?raw';
 import dependabotConfig from '../../.github/dependabot.yml?raw';
 import { OPTIONS } from './options.ts';
 
@@ -228,5 +230,40 @@ describe('board-status.yml', () => {
     expect(move).toContain('github-token: ${{ secrets.BOARD_TOKEN }}');
     expect(move).toContain("if: env.BOARD_TOKEN == ''");
     expect(move).toContain('::warning::');
+  });
+});
+
+describe('the Start date workflows', () => {
+  it('board-status.yml sets the Start date when it moves an issue to In progress', () => {
+    expect(boardStatus).toContain('setStartDateIfEmpty');
+    expect(boardStatus).toContain('if (status === IN_PROGRESS)');
+  });
+
+  it('start-date.yml runs on the push that creates a branch, never on main', () => {
+    expect(startDate).toContain('branches-ignore: [main]');
+    expect(startDate).toContain('github.event.created == true');
+  });
+
+  it('start-date.yml reads the branch from the event, not from a shell command', () => {
+    expect(startDate).toContain('context.ref');
+    expect(startDate).not.toMatch(/run:.*github\.(ref|head_ref)/);
+  });
+
+  it('both new workflows use the BOARD_TOKEN secret with read-only contents', () => {
+    for (const workflow of [startDate, backfillStartDates]) {
+      expect(workflow).toContain('github-token: ${{ secrets.BOARD_TOKEN }}');
+      expect(workflow).toContain('contents: read');
+    }
+  });
+
+  it('start-date.yml warns instead of failing when BOARD_TOKEN is missing', () => {
+    expect(startDate).toContain("if: env.BOARD_TOKEN == ''");
+    expect(startDate).toContain('::warning::');
+  });
+
+  it('backfill-start-dates.yml is run by hand and defaults to a dry run', () => {
+    expect(backfillStartDates).toContain('workflow_dispatch:');
+    expect(backfillStartDates).not.toContain('push:');
+    expect(backfillStartDates).toMatch(/dry_run:[\s\S]*default: true/);
   });
 });

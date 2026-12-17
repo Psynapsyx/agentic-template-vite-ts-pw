@@ -173,7 +173,7 @@ The logic is in [scripts/autodev/gate.ts](../scripts/autodev/gate.ts), and its e
 
 [board-status.yml](../.github/workflows/board-status.yml) moves issues on the project board, so no agent needs `gh project`. Its GraphQL calls are blocked in cloud agent sessions, and a workflow isn't blocked.
 
-- **"In progress"** when an issue gets the `agent-working` label.
+- **"In progress"** when an issue gets the `agent-working` label. It also gets today's **Start date**, unless it has one. [start-date.yml](../.github/workflows/start-date.yml) does the same on the first push of a branch named `<type>/<issue>-<slug>`, so work a person starts by hand is covered. Neither ever overwrites a date, and no option turns them off.
 - **"In review"** when a PR that closes an issue is opened, reopened or marked ready. It finds the issues the way the [agent-lock workflow](../.github/workflows/agent-lock.yml) does: the ones the PR's body closes, the one in its branch name and the one at the end of its title.
 - **"Done"** is still GitHub's own board workflow, when the PR is merged.
 - **The board** is the one linked as "Board:" in [CLAUDE.md](../CLAUDE.md), read from the default branch.
