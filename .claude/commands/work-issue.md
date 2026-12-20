@@ -140,7 +140,7 @@ These `gh project` commands use GraphQL, which cloud sessions can't call. The bo
 Other things to know:
 
 - **Board:** the board-status workflow moves the card (see "Board status" below), so skip `gh project`.
-- **Filing a follow-up issue:** `gh api repos/{owner}/{repo}/issues -f title=... -F body=@f -f 'labels[]=agent-created'`, plus its type and priority labels. New issues reach the board's Backlog on their own.
+- **Filing a follow-up issue:** `gh api repos/{owner}/{repo}/issues -f title=... -F body=@f -f 'labels[]=agent-created'`, plus its type and priority labels and a milestone (`-F milestone=<number>`). New issues reach the board's Backlog on their own.
 - **You can't request the owner's review on your own PR.** Agents use the owner's `gh` login, so GitHub answers `422 Review cannot be requested from pull request author`. Assign the owner to the PR instead (as above), and say in your reply that it's ready for review. The owner's own approval is the review: neither you nor the owner's login can approve the PR you opened.
 - **End-to-end tests may not start.** See "End-to-end tests in a cloud agent session" in the README. If they can't run, say in the PR's "How it was tested" section that they ran only in CI.
 - **Try each command once before relying on it.** A 403 that names GraphQL means a command from the first column slipped in.

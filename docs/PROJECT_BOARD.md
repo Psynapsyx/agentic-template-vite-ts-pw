@@ -21,6 +21,7 @@ The other columns a table view can show (Labels, Milestone, Linked pull requests
 ## Start date
 
 - **When it is set:** when work starts, by a workflow, so it needs the `BOARD_TOKEN` secret ([setup](REPO_SETTINGS.md#board-token)). There is no autodev option for it.
+- **Moving to In progress counts, with one gap.** The workflow that moves an issue to In progress (the `agent-working` label) sets the date in the same step. A card dragged to In progress by hand does not: GitHub doesn't send workflows an event for board field changes on a user-owned board, so nothing can react. In that case the first push of the issue's branch sets it, or set it by hand.
 - **Never overwritten.** If the issue already has a date, both workflows leave it.
 - **Backfill:** closed issues that predate this get their date from **Actions > Backfill start dates**, run by hand once. It uses the earliest commit of the merged PRs that mention the issue, or the day the issue was opened if there are none. Run it with "dry run" on first to see the dates.
 
@@ -41,4 +42,4 @@ Views can only be changed by hand in the board's UI, not through the API.
 
 ## Creating issues
 
-Use the issue template for the type (`.github/ISSUE_TEMPLATE/`). Every issue needs a `type:*` label (the template sets it), a `priority:P*` label, a milestone, and at least one checkbox. An agent that files an issue follows the same rules, adds `agent-created`, and never adds `agent-ready`. Nothing else needs setting: the board fills Status and Start date.
+Use the issue template for the type (`.github/ISSUE_TEMPLATE/`). Every issue needs a `type:*` label (the template sets it), a `priority:P*` label and a milestone, all set by hand when it's written, and at least one checkbox. The milestone is "Someday / Maybe" if the issue isn't planned (the Definition of Ready says so). Estimates and relationships aren't part of the process yet; they're parked in #165 and #167. An agent that files an issue follows the same rules, adds `agent-created`, and never adds `agent-ready`. Nothing else needs setting: the board fills Status and Start date.
