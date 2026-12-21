@@ -1,0 +1,76 @@
+name: Start date
+
+# Sets an issue's Start date on the project board when work on it starts, if it
+# has none: the first push of a branch named <type>/<issue number>-<slug>, as
+# AGENTS.md names them. That covers work a person starts by hand.
+# board-status.yml does the same when an issue gets the agent-working label.
+# Neither ever overwrites a date that is already set.
+#
+# GITHUB_TOKEN can't edit a project, so this uses the BOARD_TOKEN secret (see
+# docs/REPO_SETTINGS.md#board-token). Without it, the run says so and sets
+# nothing. A push from a fork doesn't run this workflow, so it never gets the
+# secret. The branch name is read from the event payload and never put into a
+# shell command. The board is the one linked in CLAUDE.md, read from the
+# default branch. The logic is in scripts/board/.
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  start-date:
+    name: Set the Start date
+    # Only the push that creates the branch, and only branches that name an issue.
+    if: github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}
+    steps:
+      - name: Without BOARD_TOKEN, say so
+        if: env.BOARD_TOKEN == ''
+        run: echo "::warning::The BOARD_TOKEN secret isn't set, so the Start date isn't set. See docs/REPO_SETTINGS.md#board-token."
+
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .nvmrc
+            CLAUDE.md
+            scripts/board
+          sparse-checkout-cone-mode: false
+
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - if: env.BOARD_TOKEN != ''
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.BOARD_TOKEN }}
+          script: |
+            const fs = require('node:fs');
+            const { parseBoard } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/boardStatus.ts`
+            );
+            const { issueFromBranch, setStartDateIfEmpty, toBoardDate } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/startDate.ts`
+            );
+
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            const issue_number = issueFromBranch(branch);
+            if (issue_number === null) return core.info('The branch names no issue: nothing to do.');
+
+            const board = parseBoard(fs.readFileSync('CLAUDE.md', 'utf8'));
+            if (!board) return core.setFailed('CLAUDE.md has no "Board:" link to a project.');
+
+            const { data } = await github.rest.issues.get({ ...context.repo, issue_number });
+            if (data.pull_request) return core.info(`#${issue_number} is a PR, not an issue.`);
+            const gql = (query, variables) => github.graphql(query, variables);
+            const set = await setStartDateIfEmpty(gql, board, data.node_id, toBoardDate(new Date()));
+            core.notice(`#${issue_number}: ${set ? 'Start date set.' : 'Start date already set.'}`);

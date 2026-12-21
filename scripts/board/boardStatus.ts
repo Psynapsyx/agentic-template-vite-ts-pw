@@ -42,9 +42,13 @@ export interface BoardData {
     projectV2?: {
       id: string;
       field?: { id: string; options?: Array<{ id: string; name: string }> } | null;
+      /** A date field looked up by name, as in startDate.ts. */
+      dateField?: { id: string } | null;
     } | null;
   } | null;
   addProjectV2ItemById?: { item: { id: string } };
+  /** A board item, with the value of one field on it. */
+  node?: { fieldValueByName?: { date?: string | null } | null } | null;
 }
 
 const FIND_PROJECT = (kind: Board['kind']) => `

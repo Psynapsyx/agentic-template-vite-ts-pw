@@ -1,0 +1,109 @@
+name: Backfill start dates
+
+# Run by hand, once, to fill in Start date on closed issues that have none:
+# Actions > Backfill start dates > Run workflow. It dates each issue from the
+# earliest commit of the PRs that closed it, or from when the issue was opened
+# if no PR did (see docs/PROJECT_BOARD.md). It never overwrites a date. With
+# "dry run" on (the default) it only lists what it would set.
+#
+# Uses the BOARD_TOKEN secret (docs/REPO_SETTINGS.md#board-token). The logic
+# is in scripts/board/startDate.ts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list the dates, don't set them
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    name: Backfill the Start dates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Without BOARD_TOKEN, stop
+        if: env.BOARD_TOKEN == ''
+        run: |
+          echo "::error::The BOARD_TOKEN secret isn't set. See docs/REPO_SETTINGS.md#board-token."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .nvmrc
+            CLAUDE.md
+            scripts/board
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.BOARD_TOKEN }}
+          script: |
+            const fs = require('node:fs');
+            const { parseBoard } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/boardStatus.ts`
+            );
+            const { backfillDate, setStartDateIfEmpty } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/board/startDate.ts`
+            );
+
+            const board = parseBoard(fs.readFileSync('CLAUDE.md', 'utf8'));
+            if (!board) return core.setFailed('CLAUDE.md has no "Board:" link to a project.');
+            const dryRun = process.env.DRY_RUN !== 'false';
+            const gql = (query, variables) => github.graphql(query, variables);
+
+            const issues = (
+              await github.paginate(github.rest.issues.listForRepo, {
+                ...context.repo,
+                state: 'closed',
+                per_page: 100,
+              })
+            ).filter((i) => !i.pull_request);
+
+            for (const issue of issues) {
+              // The PRs that closed the issue: merged PRs that reference it.
+              const events = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                ...context.repo,
+                issue_number: issue.number,
+                per_page: 100,
+              });
+              const prs = events
+                .filter((e) => e.event === 'cross-referenced' && e.source?.issue?.pull_request?.merged_at)
+                .map((e) => e.source.issue.number);
+              const commitDates = [];
+              for (const pull_number of new Set(prs)) {
+                const commits = await github.paginate(github.rest.pulls.listCommits, {
+                  ...context.repo,
+                  pull_number,
+                  per_page: 100,
+                });
+                commitDates.push(...commits.map((c) => c.commit.author.date));
+              }
+              const date = backfillDate(commitDates, issue.created_at);
+              if (!date) {
+                core.warning(`#${issue.number}: no date found.`);
+                continue;
+              }
+              if (dryRun) {
+                core.notice(`#${issue.number}: would set Start date to ${date} if empty.`);
+                continue;
+              }
+              try {
+                const set = await setStartDateIfEmpty(gql, board, issue.node_id, date);
+                core.notice(`#${issue.number}: ${set ? `Start date set to ${date}.` : 'already has a Start date.'}`);
+              } catch (error) {
+                core.setFailed(`#${issue.number}: ${error.message}`);
+              }
+            }

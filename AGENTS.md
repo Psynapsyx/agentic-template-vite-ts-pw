@@ -97,7 +97,7 @@ Depends on `agentCreatesIssues` in `autodev.json`.
 
 - **`true`:** file the issue yourself.
   1. Check for an existing issue on the same problem first: `gh issue list --state all --search "<key words>"` (in a cloud session: `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue <key words>'`). If there is one, comment on it instead of filing another.
-  2. File it with the matching issue template's sections and at least one checkbox: `gh issue create --label agent-created ...`, plus a type and priority label. Never add `agent-ready`; the owner decides whether it gets worked.
+  2. File it with the matching issue template's sections and at least one checkbox: `gh issue create --label agent-created ...`, plus a type and priority label, and a milestone (`gh issue create --milestone`). Never add `agent-ready`; the owner decides whether it gets worked.
   3. Add it to the board (`gh project item-add`, as in "Board status" in `.claude/commands/work-issue.md`).
   4. Link it from the issue or PR it came from, with a comment like `Follow-up: #<number>`.
 - **`false`:** draft the issue's title and body, with the template's sections and at least one checkbox, and give them to the owner to file.

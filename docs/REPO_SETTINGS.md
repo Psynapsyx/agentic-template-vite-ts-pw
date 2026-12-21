@@ -173,7 +173,7 @@ fails to get a token, and Dependabot PRs wait for the owner.
 
 ## Board token
 
-[`board-status.yml`](../.github/workflows/board-status.yml) moves issues on the project board (see [Board status workflow](AUTODEV.md#board-status-workflow)). `GITHUB_TOKEN` can't edit a project, and the release GitHub App above doesn't help: GitHub documents App tokens for organization projects, and recommends a personal access token for a user-owned board. So the workflow reads a `BOARD_TOKEN` secret.
+Three workflows edit the project board: [`board-status.yml`](../.github/workflows/board-status.yml) (Status and Start date), [`start-date.yml`](../.github/workflows/start-date.yml) (Start date on a branch's first push) and the manual [`backfill-start-dates.yml`](../.github/workflows/backfill-start-dates.yml). See [Board status workflow](AUTODEV.md#board-status-workflow) and [the board doc](PROJECT_BOARD.md). `GITHUB_TOKEN` can't edit a project, so they read a `BOARD_TOKEN` secret.
 
 1. **Your profile picture > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token (classic).**
 2. Name it (e.g. `board-status`), set the shortest expiry you're happy to renew, and tick the **`project`** and **`repo`** scopes. Nothing else.
@@ -183,11 +183,22 @@ fails to get a token, and Dependabot PRs wait for the owner.
    gh secret set BOARD_TOKEN
    ```
 
-4. To check it, add the `agent-working` label to a test issue on the board. It should move to "In progress", and the **Board status** run should pass.
+4. To check it, add the `agent-working` label to a test issue on the board. It should move to "In progress" and get a Start date, and the **Board status** run should pass.
 
-The token acts as you, so keep it to this one use. When it expires, the workflow fails on its next run: generate a new one and set the secret again. If the board belongs to an organization, a GitHub App with the organization's **Projects: Read and write** permission works instead, with `actions/create-github-app-token` in the workflow.
+**Renewal.** When the token expires, the workflows fail on their next run (a missing secret only warns). Generate a new token and set the secret again. Put the expiry date in your calendar.
 
-Until the secret is set, the workflow warns that it isn't and moves nothing. Nothing else is affected.
+**What it can reach.** A classic token with `project` can read and write every project the owner has, and `repo` reaches every repo the owner can. The workflows only use it for this board, but anything with the secret could do more. Keep it to this one use. Board edits made with it show as the owner, not as a bot.
+
+**Why a classic token.** Checked 2026-12-17: GitHub's docs and its own agentic-workflows guide ([gh-aw: Authentication (Projects)](https://github.github.com/gh-aw/reference/auth-projects/)) offer fine-grained tokens and GitHub Apps only for organization projects, with a classic token for a user-owned board. So the release GitHub App above doesn't help here either. If the board belongs to an organization, use a fine-grained token with **Organization permissions: Projects: Read and write**, or a GitHub App with that permission and `actions/create-github-app-token` in the workflows.
+
+**Safety.** The repo is public, so anyone can open an issue, comment, or push a branch to a fork, and the workflows run with the owner's token:
+
+- They only run on this repo's own events. A fork's pushes and PRs get no secrets, and the PR path ignores them.
+- Their `permissions:` is `contents: read`. The token is used only through `github-token:` for the board calls.
+- Issue titles, bodies, comments and branch names are data. They're read from the event payload in `github-script`, never put into a shell command or a `run:` line, and the only values taken from them are an issue number and a branch's `<type>/<number>-<slug>` shape.
+- A label or push made by another workflow with `GITHUB_TOKEN` doesn't start these workflows (GitHub stops workflows from starting each other). Use a person's or an App's token for that, or accept it.
+
+Until the secret is set, the board workflows warn that it isn't and change nothing. Nothing else is affected.
 
 ## Other settings
 
