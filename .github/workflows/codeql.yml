@@ -1,0 +1,49 @@
+# CodeQL code scanning, "advanced setup": a committed workflow, not the repo's
+# "default setup" setting, so repos made from the template get it too (#39).
+# It scans the TypeScript and the GitHub Actions workflows for security bugs.
+# Results show on the PR as a "CodeQL" check and under Security > Code scanning.
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, Monday 04:17 UTC, so new queries also check code that hasn't changed.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Upload results to code scanning.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Neither language needs a build step.
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
