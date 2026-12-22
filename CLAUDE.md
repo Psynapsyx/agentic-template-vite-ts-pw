@@ -19,3 +19,5 @@ Instructions for Claude Code. The shared rules for every AI tool are in [AGENTS.
 **Hooks:** `.claude/settings.json` runs the autodev hook (`scripts/autodev/hook.ts`), which enforces the options marked "hook" in [docs/AUTODEV.md](docs/AUTODEV.md) (the trust gate and the merge options). It only gates Claude Code; see "Autodev options" in AGENTS.md.
 
 **Formatting hook:** `.claude/settings.json` also runs `.claude/hooks/format-edited-file.mjs` after each `Edit`, `Write` and `MultiEdit`, which runs Prettier on the edited file. It only covers Claude Code: other agents and editors still run `npm run format`, and CI checks it.
+
+**Install hook:** `install-dependencies.mjs` (same folder) runs `npm ci` if no `node_modules`.

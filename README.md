@@ -46,6 +46,18 @@ Then open the URL Vite prints (usually http://localhost:5173/agentic-template-vi
 
 Before the first end-to-end run, install the Playwright browser once with `npx playwright install chromium`. After a run, open the HTML report with `npx playwright show-report`.
 
+### Installing dependencies in a cloud agent session
+
+A fresh cloud session has no `node_modules`. The `SessionStart` hook in `.claude/settings.json` (`.claude/hooks/install-dependencies.mjs`) runs `npm ci` when it is missing, so this works with no setup. To have the install cached so new sessions start faster, also put it in the cloud environment's setup script (an environment setting, so the template doesn't carry it; see [the docs](https://code.claude.com/docs/en/claude-code-on-the-web)). The script runs for every session that uses the environment, from the folder above the repos, so guard it to this repo's folder:
+
+```bash
+#!/bin/bash
+# Replace with this repo's folder name.
+if [ -f agentic-template-vite-ts-pw/package-lock.json ]; then
+  (cd agentic-template-vite-ts-pw && npm ci --no-audit --no-fund)
+fi
+```
+
 ### End-to-end tests in a cloud agent session
 
 A cloud agent sandbox (Claude Code on the web) comes with Chromium already installed, but often a different revision from the one this repo's Playwright wants, and it can't download another, so `npm run test:e2e` and `npm run check` fail with `Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-<revision>`. CI is unaffected. To run the tests anyway, point Playwright at a folder of links to the installed browsers, named for the revisions it asks for. The revision numbers below come from the error message (what Playwright wants: 1255 and 1013) and from `ls /opt/pw-browsers` (what is installed: 1243 and 1011), so use the numbers you see:
