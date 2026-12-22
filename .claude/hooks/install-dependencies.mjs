@@ -11,7 +11,6 @@
 // hook still exits 0.
 
 import { spawnSync } from 'node:child_process';
-import { console } from 'node:console';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -33,12 +32,14 @@ try {
       windowsHide: true,
     });
     if (result.status !== 0) {
-      console.error(
+      process.stderr.write(
         `install-dependencies hook: "npm ci" failed (${result.error?.message ?? `exit code ${result.status}`}). ` +
-          'Run it yourself; the session starts anyway.',
+          'Run it yourself; the session starts anyway.\n',
       );
     }
   }
 } catch (error) {
-  console.error(`install-dependencies hook: ${error instanceof Error ? error.message : error}`);
+  process.stderr.write(
+    `install-dependencies hook: ${error instanceof Error ? error.message : error}\n`,
+  );
 }
