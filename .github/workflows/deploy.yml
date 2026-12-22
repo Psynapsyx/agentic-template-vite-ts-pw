@@ -3,6 +3,9 @@ name: Deploy
 # Deploys to GitHub Pages only after CI has passed on main.
 # workflow_run fires when the CI workflow finishes; the jobs below check that
 # it succeeded and that it ran for a push to main (not a pull request).
+# No npm cache here: this workflow runs with a privileged token on a commit's
+# code, so a restored or saved cache could be poisoned (CodeQL's "Cache
+# Poisoning" alerts). CI, which has no privileged token, still caches.
 # Note: workflow_run only uses the copy of this file on the default branch.
 #
 # The deployOnMerge option in autodev.json (see docs/AUTODEV.md) turns off the
@@ -80,7 +83,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -124,7 +126,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
