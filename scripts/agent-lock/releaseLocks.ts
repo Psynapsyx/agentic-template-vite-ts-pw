@@ -67,9 +67,19 @@ export function findLinkedIssues(pr: PullRequestRefs, repo: Repo): number[] {
 // onto the next line, but not across a blank line, which ends the paragraph.
 const CODE_SPAN = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
 
+// Removing a comment can join the text around it into a new comment marker
+// (`<!<!-- x -->--` leaves `<!--`), so repeat until nothing changes.
+function stripComments(markdown: string): string {
+  let text = markdown;
+  for (let previous = ''; previous !== text;) {
+    previous = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return text;
+}
+
 function stripIgnored(markdown: string): string {
-  return markdown
-    .replace(/<!--[\s\S]*?-->/g, '')
+  return stripComments(markdown)
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
     .replace(CODE_SPAN, '');
 }
