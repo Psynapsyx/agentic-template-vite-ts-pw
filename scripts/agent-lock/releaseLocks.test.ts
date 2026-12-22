@@ -72,6 +72,11 @@ describe('findLinkedIssues', () => {
     expect(findLinkedIssues(pr(body), REPO)).toEqual([4]);
   });
 
+  it('ignores closing keywords in HTML comments with a nested comment marker', () => {
+    const body = ['<!<!-- x -->-- Closes #6 -->', 'Closes #7'].join('\n');
+    expect(findLinkedIssues(pr(body), REPO)).toEqual([7]);
+  });
+
   it('ignores closing keywords in inline code spans', () => {
     const body = 'The parser reads lines like `Closes #12` and `fixes: #13`. Closes #105';
     expect(findLinkedIssues(pr(body), REPO)).toEqual([105]);
