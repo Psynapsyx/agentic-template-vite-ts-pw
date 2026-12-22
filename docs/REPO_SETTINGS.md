@@ -241,6 +241,31 @@ Security**, under **Dependabot**, click **Enable** next to **Dependabot alerts**
 **Dependabot security updates**. Check with `gh api repos/OWNER/REPO/automated-security-fixes`, which
 should print `"enabled":true`.
 
+**Settings > Advanced Security** (checked as on in #39)
+
+| Setting                           | Value                                                     |
+| --------------------------------- | --------------------------------------------------------- |
+| Secret scanning                   | **On**                                                    |
+| ↳ Push protection                 | **On**: a push containing an API key or token is rejected |
+| Code scanning                     | Advanced setup: no setting, it's the committed workflow   |
+| Dependabot alerts (section above) | **On**                                                    |
+
+Secret scanning and push protection are what enforce "never commit secrets" in `AGENTS.md`. Turn them on
+under **Settings > Advanced Security**, or check with
+`gh api repos/OWNER/REPO --jq .security_and_analysis`, where `secret_scanning` and
+`secret_scanning_push_protection` should say `"enabled"`.
+
+**CodeQL** is [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml). It scans
+`javascript-typescript` and `actions` on every PR, every push to `main` and weekly, so repos made from
+the template get it with no setting to change. Leave **Code scanning > Default setup** off: GitHub
+refuses to run both. Its results show as `Analyze (javascript-typescript)` and `Analyze (actions)`
+checks on a PR, and under **Security > Code scanning**. Alerts the scan finds are fixed in their own
+issue.
+
+CodeQL is **not** a required check in the `Protect main` ruleset yet. Once it has been stable for a few
+PRs, add `Analyze (javascript-typescript)` and `Analyze (actions)` (source: GitHub Actions) to the
+ruleset and `docs/rulesets/protect-main.json` in one PR.
+
 **Settings > Actions > General > Workflow permissions**
 
 - **Read repository contents and packages permissions** (the default `GITHUB_TOKEN` is read-only;
