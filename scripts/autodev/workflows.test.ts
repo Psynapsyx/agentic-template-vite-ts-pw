@@ -96,7 +96,7 @@ describe('deploy.yml', () => {
   it('has no manual trigger and no npm cache, so it is not a cache poisoning target', () => {
     expect(deploy).not.toMatch(/^ {2}workflow_dispatch:/m);
     expect(deploy).not.toMatch(/^\s+cache:/m);
-    expect(deploy.match(/package-manager-cache: false/g)).toHaveLength(3);
+    expect(deploy.match(/^\s+package-manager-cache: false/gm)).toHaveLength(3);
   });
 
   it('deploys and smoke tests only after the build', () => {
