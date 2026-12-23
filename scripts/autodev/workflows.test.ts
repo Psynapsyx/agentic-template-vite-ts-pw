@@ -75,7 +75,7 @@ describe('deploy.yml', () => {
   const build = job(deploy, 'build');
 
   it('reads deployOnMerge from the commit being deployed', () => {
-    expect(options).toContain('ref: ${{ github.event.workflow_run.head_sha || github.sha }}');
+    expect(options).toContain('ref: ${{ github.event.workflow_run.head_sha }}');
     expect(options).toContain("node scripts/autodev/gate-jobs.ts deployOnMerge 'the deploy'");
   });
 
@@ -86,11 +86,17 @@ describe('deploy.yml', () => {
     );
   });
 
-  it('builds when deployOnMerge is true, or on a manual run whatever it says', () => {
+  it('builds only when deployOnMerge is true', () => {
     expect(build).toContain('needs: options');
-    expect(build).toMatch(
-      /if: >-\n\s+github\.event_name == 'workflow_dispatch' \|\|\n\s+needs\.options\.outputs\.deployOnMerge == 'true'\n/,
-    );
+    expect(build).toContain("if: needs.options.outputs.deployOnMerge == 'true'");
+  });
+
+  // A manual run could write the default branch's cache while running a
+  // commit's code, which CodeQL reports as cache poisoning (#187).
+  it('has no manual trigger and no npm cache, so it is not a cache poisoning target', () => {
+    expect(deploy).not.toMatch(/^ {2}workflow_dispatch:/m);
+    expect(deploy).not.toMatch(/^\s+cache:/m);
+    expect(deploy.match(/^\s+package-manager-cache: false/gm)).toHaveLength(3);
   });
 
   it('deploys and smoke tests only after the build', () => {

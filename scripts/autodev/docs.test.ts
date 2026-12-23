@@ -407,8 +407,8 @@ describe('the workflow options (#97)', () => {
     expect(workflowOptions).toContain('**Nudges already posted are left alone.**');
   });
 
-  it('says a manual deploy always deploys', () => {
-    expect(workflowOptions).toContain('**A manual deploy always deploys.**');
+  it('says deploy has no manual trigger', () => {
+    expect(workflowOptions).toContain('**Deploy has no manual trigger.**');
     expect(workflowOptions).toContain('`workflow_dispatch`');
   });
 
