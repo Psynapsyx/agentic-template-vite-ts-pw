@@ -86,7 +86,7 @@ export function findCheckboxes(body: string): Checkbox[] {
 }
 
 /**
- * Removes HTML comments from one line. If a comment opens but doesn't close
+ * Removes HTML comments from one line, leaving `<!--` inside inline code alone. If a comment opens but doesn't close
  * on this line, returns the text before it and reports that a comment is
  * still open.
  */
@@ -94,13 +94,35 @@ function stripComments(line: string): { line: string; inComment: boolean } {
   let rest = line;
   let kept = '';
   for (;;) {
-    const start = rest.indexOf(COMMENT_OPEN);
+    const start = indexOfCommentOpen(rest);
     if (start === -1) return { line: kept + rest, inComment: false };
     kept += rest.slice(0, start);
     const end = rest.indexOf(COMMENT_CLOSE, start + COMMENT_OPEN.length);
     if (end === -1) return { line: kept, inComment: true };
     rest = rest.slice(end + COMMENT_CLOSE.length);
   }
+}
+
+/**
+ * Finds the first `<!--` that is not inside an inline code span, or -1. A span
+ * opens with a run of backticks and closes at the next run of the same
+ * length; an opening run with no match on the line is plain text.
+ */
+function indexOfCommentOpen(text: string): number {
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '`') {
+      let run = 1;
+      while (text[i + run] === '`') run++;
+      const close = text.indexOf('`'.repeat(run), i + run);
+      i = close === -1 ? i + run : close + run;
+    } else if (text.startsWith(COMMENT_OPEN, i)) {
+      return i;
+    } else {
+      i++;
+    }
+  }
+  return -1;
 }
 
 /** Builds the comment posted when an issue is reopened. */
