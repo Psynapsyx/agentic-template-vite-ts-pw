@@ -90,7 +90,7 @@ When an issue is closed as completed, [.github/workflows/issue-checklist.yml](.g
 
 ## Deployment
 
-[.github/workflows/deploy.yml](.github/workflows/deploy.yml) publishes the site to GitHub Pages. It runs only after CI passes on a push to `main`, and builds the exact commit CI tested. After deploying, it runs the Playwright smoke test against the live URL. It can also be run by hand from the Actions tab. Setting `deployOnMerge` to `false` in `autodev.json` turns off the deploy after CI; a run by hand still deploys (see [docs/AUTODEV.md](docs/AUTODEV.md#workflow-options)).
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) publishes the site to GitHub Pages. It runs only after CI passes on a push to `main`, and builds the exact commit CI tested. After deploying, it runs the Playwright smoke test against the live URL. It has no manual trigger (see the comment at the top of the file for why); to deploy by hand, re-run a past Deploy run from the Actions tab. Setting `deployOnMerge` to `false` in `autodev.json` turns off the deploy after CI, and re-runs too (see [docs/AUTODEV.md](docs/AUTODEV.md#workflow-options)).
 
 <!-- TODO(template): your repo's path and live site URL. -->
 
