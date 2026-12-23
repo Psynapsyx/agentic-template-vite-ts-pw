@@ -125,6 +125,21 @@ describe('findUncheckedCriteria', () => {
     expect(findUncheckedCriteria(body)).toEqual(['After']);
   });
 
+  it('does not treat an unclosed comment opener in inline code as a comment', () => {
+    const body = 'The text becomes `<!--`.\n\n- [x] Done\n- [ ] Not done';
+
+    expect(findCheckboxes(body)).toEqual([
+      { text: 'Done', ticked: true },
+      { text: 'Not done', ticked: false },
+    ]);
+  });
+
+  it('still opens a comment after an inline code span on the same line', () => {
+    const body = '`code` <!--\n- [ ] Hidden\n-->\n- [ ] Visible';
+
+    expect(findUncheckedCriteria(body)).toEqual(['Visible']);
+  });
+
   it('returns nothing for an empty body', () => {
     expect(findUncheckedCriteria('')).toEqual([]);
   });
